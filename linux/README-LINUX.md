@@ -1,6 +1,12 @@
 # Spooner Systems on Linux
 
-Port of the Windows beta (0.1.75). Nothing in `app/`, `server/`, `models/`,
+**Unofficial port.** This is community work, not an official release of
+Spooner Systems: no Linux build is shipped by CitizenSpooner, and Spooner
+Systems, Star Citizen and their names belong to their respective owners.
+Only the Windows shell was replaced here; everything else is upstream,
+byte for byte.
+
+Port of the Windows beta (0.1.78). Nothing in `app/`, `server/`, `models/`,
 `data/` or `keybinds/` was changed: the same dashboard, the same compiled
 service, the same ship models. Only the Windows shell was replaced.
 
