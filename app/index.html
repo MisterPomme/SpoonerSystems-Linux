@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spooner Systems</title>
 <link rel="stylesheet" href="style.css">
+<script>
+// a panel in a frame of a combined window (js/group.js): what it asks of the app goes through that window
+if (/[?&]ingroup=1/.test(location.search) && parent !== window) try {
+  const w = parent.spoonerBridge(window);
+  if (w) Object.defineProperty(window, 'chrome', { value: { webview: w }, configurable: true, writable: true });
+} catch (e) { console.warn('combined window', e); }
+</script>
 <script type="importmap">
 { "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -53,14 +60,12 @@
         <div class="shipfoot">
           <div class="shipname" data-k="shipname">—</div>
           <div class="shipmaker" data-k="maker">—</div>
-          <div class="gearbox" id="gearbox"><span class="gico" data-icon="gearleg"></span><span class="gt" data-k="gear">—</span></div>
           <div class="hullrow">
-            <div>
-              <div class="cmrow" id="cmRow"><div class="mini"><span>DECOY</span><b class="num" data-k="sp_decoy">—</b></div><div class="mini"><span>NOISE</span><b class="num" data-k="sp_noise">—</b></div></div>
-              <div class="mini"><span>HULL</span><b class="num" data-k="hull">—</b></div>
-              <div class="seg" data-seg="hull" data-n="16"></div>
-              <div class="mini" style="margin-top:12px"><span>SHIELDS</span><b class="num" data-k="shield">—</b></div>
-              <div class="seg" data-seg="shield" data-n="16"></div>
+            <div class="gearbox" id="gearbox"><span class="gico" data-icon="gearleg"></span><span class="gt" data-k="gear">—</span></div>
+            <div class="cmrow" id="cmRow"><div class="mini"><span>DECOY</span><b class="num" data-k="sp_decoy">—</b></div><div class="mini"><span>NOISE</span><b class="num" data-k="sp_noise">—</b></div></div>
+            <div id="hsBox">
+              <div class="hsb"><div class="mini"><span>HULL</span><b class="num" data-k="hull">—</b></div><div class="seg" data-seg="hull" data-n="16"></div></div>
+              <div class="hsb"><div class="mini"><span>SHIELDS</span><b class="num" data-k="shield">—</b></div><div class="seg" data-seg="shield" data-n="16"></div></div>
             </div>
             <div class="minivit">
               <div data-mv="health"><span data-icon="heart"></span><span class="mvl">HEALTH</span><b class="num" data-k="mvh">—</b><i></i></div>
@@ -115,7 +120,7 @@
           <div class="val num"><span data-k="vsi">—</span><small>m/s</small></div><div class="sub" data-k="vsisub"></div></div>
         <div class="tile panel" data-t="g"><div class="lbl"><span data-icon="g"></span>G-LOAD</div>
           <div class="val num"><span data-k="g">—</span><small>G</small></div><div class="seg thin" data-seg="g" data-n="12"></div></div>
-        <div class="tile panel ctrls" data-t="ctrls" style="grid-column: span 2"><div class="lbl"><span data-icon="ifcs"></span>CONTROLS<span class="r" data-k="ctrlnote"></span></div>
+        <div class="tile panel ctrls" data-t="ctrls" style="grid-column: span 2"><div class="lbl"><span data-icon="ifcs"></span>CONTROLS<span class="r" data-k="ctrlnote"></span><button class="cfav" data-favs title="Choose your six"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 2.6L14.9 8.6L21.6 9.5L16.8 14.2L17.9 20.9L12 17.7L6.1 20.9L7.2 14.2L2.4 9.5L9.1 8.6Z"/></svg></button></div>
           <div class="cgrid">
             <button class="cbtn" data-press="v_lights" data-st="lights"><span data-icon="light"></span><b>LIGHTS</b><i data-k="c_lights">—</i></button>
             <button class="cbtn" data-press="v_ifcs_vector_decoupling_toggle" data-st="coupled"><span data-icon="ifcs"></span><b>FLIGHT</b><i data-k="c_coupled">—</i></button>
@@ -256,6 +261,12 @@
             <div class="scard" data-find="SHOWING METRES KILOMETRES KM SPEED DISTANCE">
               <div class="slab"><b>UNITS</b><small>DISTANCES AND SPEEDS</small></div>
               <div class="seg3" data-set="units"><button data-v="metric">M · M/S</button><button data-v="km">KM · KM/H</button></div></div>
+            <div class="scard" data-find="VERTICAL PORTRAIT UPRIGHT ROTATED SIDEWAYS LANDSCAPE WIDE SCREEN SHAPE ORIENTATION">
+              <div class="slab"><b>SCREEN SHAPE</b><small>VERTICAL MAKES THE WINDOW TALL · AUTO GOES BY THE WINDOW</small></div>
+              <div class="seg3" data-set="orient"><button data-v="auto">AUTO</button><button data-v="h">HORIZONTAL</button><button data-v="v">VERTICAL</button></div></div>
+            <div class="scard" data-find="TEXT SIZE FONT BIGGER LARGER SCALE ZOOM READ ACCESSIBILITY">
+              <div class="slab"><b>TEXT SIZE</b><small>WORDS AND LABELS · BIG NUMBERS STAY THE SAME</small></div>
+              <div class="seg3" data-set="textSize"><button data-v="100">100%</button><button data-v="115">115%</button><button data-v="130">130%</button></div></div>
             <div class="scard w2" data-find="LANGUAGE TRANSLATE ENGLISH SPRACHE DEUTSCH GERMAN LANGUE FRANÇAIS FRENCH IDIOMA ESPAÑOL SPANISH PORTUGUÊS PORTUGUESE LINGUA ITALIANO ITALIAN">
               <div class="slab"><b>LANGUAGE</b><small>THE APP'S OWN WORDS · GAME NAMES STAY IN ENGLISH</small></div>
               <div class="seg3" data-set="lang" translate="no"><button data-v="en">ENGLISH</button><button data-v="de">DEUTSCH</button><button data-v="fr">FRANÇAIS</button><button data-v="es">ESPAÑOL</button><button data-v="pt">PORTUGUÊS</button><button data-v="it">ITALIANO</button></div></div>

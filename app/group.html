@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spooner Systems</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body { background: var(--bg); overflow: hidden; }
+#gp { position: fixed; inset: 0; }
+#gp iframe { position: absolute; border: 0; background: var(--bg); }
+#ge { position: fixed; inset: 0; display: none; }
+body.arranging #ge { display: block; }
+.gc { position: absolute; border: 1px dashed rgba(var(--acc-rgb), .7); background: rgba(4, 10, 15, .34); cursor: grab; touch-action: none; overflow: hidden; }
+.gc.up { cursor: grabbing; background: rgba(var(--acc-rgb), .22); }
+.gc .gb { position: absolute; left: 4px; top: 4px; display: flex; gap: 4px; }
+.gb button, #pwCtl .txt { height: 26px; min-width: 26px; padding: 0 7px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border-radius: 0; border: 1px solid var(--line2);
+  background: rgba(6, 14, 20, .92); color: var(--text2); font: 500 12px/1 var(--cond); letter-spacing: var(--ls-caps); cursor: pointer; white-space: nowrap; }
+.gb button svg { width: 14px; height: 14px; flex: none; }
+.gb button:hover, #pwCtl .txt:hover { color: var(--cyan); border-color: var(--cyan); }
+.gc.slim .gb span { display: none; }
+.gc.slim .gb button { width: 26px; padding: 0; }
+.gd { position: absolute; z-index: 3; touch-action: none; }
+.gd::after { content: ""; position: absolute; background: var(--cyan); opacity: .55; }
+.gd.r { cursor: ew-resize; } .gd.r::after { left: calc(50% - 1px); width: 2px; top: 0; bottom: 0; }
+.gd.c { cursor: ns-resize; } .gd.c::after { top: calc(50% - 1px); height: 2px; left: 0; right: 0; }
+.gd:hover::after, .gd.on::after { opacity: 1; }
+#gz { position: absolute; z-index: 4; display: none; pointer-events: none; border: 2px solid var(--cyan); background: rgba(var(--acc-rgb), .35); }
+body:hover #pwCtl, body.arranging #pwCtl { opacity: 1; }
+#pwCtl .txt { width: auto; height: 24px; }
+body.arranging #pwCtl [data-g="edit"] { color: #04080d; background: var(--cyan); border-color: var(--cyan); }
+</style>
+</head>
+<body class="panelwin groupwin">
+<div id="gp"></div>
+<div id="ge"><div id="gz"></div></div>
+<script type="module" src="js/group.js"></script>
+</body>
+</html>

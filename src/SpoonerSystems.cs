@@ -91,6 +91,8 @@ static class Native
     [DllImport("user32.dll", EntryPoint = "ClipCursor")] public static extern bool ReleaseCursor(IntPtr none);
     [DllImport("user32.dll")] public static extern bool GetClipCursor(out RECT r);
     [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
+    [DllImport("user32.dll")] public static extern IntPtr GetTopWindow(IntPtr parent);
+    [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr h, uint how);
     [StructLayout(LayoutKind.Sequential)] public struct CURSORINFO { public int cbSize, flags; public IntPtr hCursor; public POINT pt; }
     [DllImport("user32.dll")] public static extern bool GetCursorInfo(ref CURSORINFO ci);
     [DllImport("user32.dll")] public static extern bool TrackMouseEvent(ref TRACKMOUSEEVENT t);
@@ -3056,6 +3058,33 @@ class Settings
     public string overlaySize = "m";       // s / m / l (Settings > ON-SCREEN NOTIFICATIONS)
     public bool scan = false;              // MINING > AUTO-READ: the scan number read off the screen (13 Dec); off until switched on
     public string bind = "";               // the service's address: "127.0.0.1" keeps it to this PC; empty = its own default
+    public string wide = "";               // SCREEN SHAPE: the wide window VERTICAL left, to go back to: "x,y,w,h,filled,mode,monitor"
+    public string tall = "";               // and the tall window as you last left it: "x,y,w,h"
+}
+
+// where a dragged pop-out would land (21 Dec, COMBINED POP-OUTS): a see-through block over that side of the other window
+sealed class DropMark : Form
+{
+    public DropMark()
+    {
+        FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual;
+        BackColor = Color.FromArgb(95, 216, 245); Opacity = 0.42;
+    }
+    public void Mark(Rectangle b)
+    {
+        if (Bounds != b) Bounds = b;
+        if (!Visible) Show();
+        Native.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);   // over the one being dragged; no size, move or focus
+    }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        int c = Math.Max(8, Math.Min(26, Math.Min(Width, Height) / 4)), x = Width / 2, y = Height / 2;
+        using (var p = new Pen(Color.FromArgb(4, 8, 13), Math.Max(2, c / 5))) { e.Graphics.DrawLine(p, x - c, y, x + c, y); e.Graphics.DrawLine(p, x, y - c, x, y + c); }
+    }
+    protected override void OnResize(EventArgs e) { base.OnResize(e); Invalidate(); }
+    protected override bool ShowWithoutActivation { get { return true; } }
+    protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x80 | 0x20 | 0x8; return p; } }   // no focus, no taskbar, clicks go through, on top
 }
 
 class DashForm : Form
@@ -3067,6 +3096,9 @@ class DashForm : Form
     static string URL = "http://127.0.0.1:7820/";
     const int MIN_W = 960, MIN_H = 540, MAX_W = 2560, MAX_H = 1080;
     const double A_MIN = 16.0 / 9, A_MAX = 32.0 / 9;
+    // a tall window (SCREEN SHAPE > VERTICAL, 21 Dec): the same shapes stood up, narrower allowed. Its long side 720 to 4000, its short side 400 to 1080
+    const int T_MIN_W = 400, T_MIN_H = 720, T_MAX_W = 1080, T_MAX_H = 4000;
+    static Size MinSize(bool tall) { return tall ? new Size(T_MIN_W, T_MIN_H) : new Size(MIN_W, MIN_H); }
     bool windowed;                           // decided once at start: "window", or "auto" with no 32:9 screen
     bool Windowed { get { return windowed; } }
     static bool HasWideScreen()
@@ -3105,6 +3137,10 @@ class DashForm : Form
     // The page sends the box's size (panelsize); the window keeps that shape, from half to twice the size.
     static readonly System.Text.RegularExpressions.Regex PANEL_KEY = new System.Text.RegularExpressions.Regex("^(panel|mfd):[a-z0-9_]{1,20}$");
     static bool IsPanelWin(string s) { return s != null && PANEL_KEY.IsMatch(s); }
+    // several panels in one window: solo "group:<id>", its layout in popouts.json. See COMBINED POP-OUTS below.
+    static readonly System.Text.RegularExpressions.Regex GROUP_KEY = new System.Text.RegularExpressions.Regex("^group:[a-z0-9]{1,12}$");
+    static bool IsGroupWin(string s) { return s != null && GROUP_KEY.IsMatch(s); }
+    static bool CanJoin(string s) { return IsGroupWin(s) || (IsPanelWin(s) && !s.StartsWith("panel:bp_") && !s.StartsWith("panel:mn_")); }   // not the big BLUEPRINTS and MINING ones
     const double PANEL_MIN = 0.5, PANEL_MAX = 2.0;
     double natW, natH;                         // the box's size in screen pixels, at 1x
     static string SoloQuery(string s)
@@ -3145,7 +3181,7 @@ class DashForm : Form
         Text = Solo ? cfg.name + " - " + TabName(solo) : cfg.name;
         if (Windowed)
         {
-            MinimumSize = IsPanelWin(solo) ? new Size(60, 40) : Solo ? new Size(SOLO_MIN_W, SOLO_MIN_H) : new Size(MIN_W, MIN_H);
+            MinimumSize = IsPanelWin(solo) ? new Size(60, 40) : IsGroupWin(solo) ? new Size(120, 50) : Solo ? new Size(SOLO_MIN_W, SOLO_MIN_H) : MinSize(windowed && cfg.winH > cfg.winW);
             TopMost = cfg.pinned;
         }
         FormBorderStyle = FormBorderStyle.None;
@@ -3179,7 +3215,7 @@ class DashForm : Form
             // a floating window can be minimised and filled from the taskbar. No WS_SYSMENU: with one,
             // Windows checks its Size item, which a borderless window has switched off, and refuses to
             // resize from the edges. Close from the taskbar is handled in WndProc instead.
-            if (Windowed) cp.Style |= 0x00020000 | (IsPanelWin(solo) ? 0 : 0x00010000);   // WS_MINIMIZEBOX | WS_MAXIMIZEBOX (a panel's window never fills the screen)
+            if (Windowed) cp.Style |= 0x00020000 | (IsPanelWin(solo) || IsGroupWin(solo) ? 0 : 0x00010000);   // WS_MINIMIZEBOX | WS_MAXIMIZEBOX (a panel's window never fills the screen)
             return cp;
         }
     }
@@ -3211,7 +3247,9 @@ class DashForm : Form
                 Marshal.StructureToPtr(mm, m.LParam, false);
                 return;
             }
-            if (m.Msg == 0x0232) { Remember(); }                                    // WM_EXITSIZEMOVE
+            if (m.Msg == 0x0231) moveFrom = Bounds;                                 // WM_ENTERSIZEMOVE
+            if (m.Msg == 0x0216 && CanJoin(solo)) DropLook();                       // WM_MOVING: over another pop-out?
+            if (m.Msg == 0x0232) { if (!DropDone()) Remember(); }                   // WM_EXITSIZEMOVE
         }
         if (m.Msg == WM_MOUSEACTIVATE) { m.Result = new IntPtr(MA_NOACTIVATE); return; }
         if (m.Msg == WM_POINTERACTIVATE) { m.Result = new IntPtr(PA_NOACTIVATE); return; }
@@ -3265,6 +3303,19 @@ class DashForm : Form
             Marshal.StructureToPtr(r, m.LParam, false);
             return;
         }
+        if (IsGroupWin(solo))                           // a combined window: the corners keep its shape, the sides don't
+        {
+            int gw = Math.Max(120, r.Right - r.Left), gh = Math.Max(50, r.Bottom - r.Top);
+            if (edge != 1 && edge != 2 && edge != 3 && edge != 6 && moveFrom.Width > 0 && moveFrom.Height > 0)
+            {
+                double k = Math.Max(Math.Max(120.0 / moveFrom.Width, 50.0 / moveFrom.Height), (double)gw / moveFrom.Width);
+                gw = (int)Math.Round(moveFrom.Width * k); gh = (int)Math.Round(moveFrom.Height * k);
+            }
+            if (edge == 1 || edge == 4 || edge == 7) r.Left = r.Right - gw; else r.Right = r.Left + gw;
+            if (edge == 3 || edge == 4 || edge == 5) r.Top = r.Bottom - gh; else r.Bottom = r.Top + gh;
+            Marshal.StructureToPtr(r, m.LParam, false);
+            return;
+        }
         if (Solo)                                       // a solo window: any shape, not too small
         {
             if (r.Right - r.Left < SOLO_MIN_W) { if (edge == 1 || edge == 4 || edge == 7) r.Left = r.Right - SOLO_MIN_W; else r.Right = r.Left + SOLO_MIN_W; }
@@ -3272,19 +3323,23 @@ class DashForm : Form
             Marshal.StructureToPtr(r, m.LParam, false);
             return;
         }
-        double w = r.Right - r.Left, h = r.Bottom - r.Top;
-        if (edge == 3 || edge == 6)                     // top or bottom: the height leads
+        // the long side and the short one: wide, width and height; tall (VERTICAL), the other way round
+        bool tall = Height > Width;
+        double w = r.Right - r.Left, h = r.Bottom - r.Top, L = tall ? h : w, S = tall ? w : h;
+        double lMin = tall ? T_MIN_H : MIN_W, lMax = tall ? T_MAX_H : MAX_W, sMin = tall ? T_MIN_W : MIN_H, sMax = tall ? T_MAX_W : MAX_H;
+        if (tall ? edge == 1 || edge == 2 : edge == 3 || edge == 6)   // the short side's edges: it leads
         {
-            h = Clamp(h, MIN_H, MAX_H);
-            w = Clamp(Clamp(w, h * A_MIN, h * A_MAX), MIN_W, MAX_W);
-            h = Clamp(h, w / A_MAX, w / A_MIN);
+            S = Clamp(S, sMin, sMax);
+            L = Clamp(Clamp(L, S * A_MIN, S * A_MAX), lMin, lMax);
+            S = Clamp(S, L / A_MAX, L / A_MIN);
         }
-        else                                            // sides and corners: the width leads
+        else                                            // the long side's edges and the corners: the long side leads
         {
-            w = Clamp(w, MIN_W, MAX_W);
-            h = Clamp(Clamp(h, w / A_MAX, w / A_MIN), MIN_H, MAX_H);
-            w = Clamp(w, h * A_MIN, h * A_MAX);
+            L = Clamp(L, lMin, lMax);
+            S = Clamp(Clamp(S, L / A_MAX, L / A_MIN), sMin, sMax);
+            L = Clamp(L, S * A_MIN, S * A_MAX);
         }
+        w = tall ? S : L; h = tall ? L : S;
         int iw = (int)Math.Round(w), ih = (int)Math.Round(h);
         if (edge == 1 || edge == 4 || edge == 7) r.Left = r.Right - iw; else r.Right = r.Left + iw;
         if (edge == 3 || edge == 4 || edge == 5) r.Top = r.Bottom - ih; else r.Bottom = r.Top + ih;
@@ -3297,6 +3352,7 @@ class DashForm : Form
     {
         if (!Windowed || WindowState != FormWindowState.Normal) return;
         cfg.winX = Left; cfg.winY = Top; cfg.winW = Width; cfg.winH = Height;
+        if (Height > Width) cfg.tall = string.Format("{0},{1},{2},{3}", Left, Top, Width, Height);
         SaveSettings();
     }
 
@@ -3434,6 +3490,82 @@ class DashForm : Form
             }
         }
         TellHost();
+    }
+
+    // SCREEN SHAPE: Settings > GENERAL > VERTICAL makes the window itself tall, HORIZONTAL puts back
+    // the wide one it was (cfg.wide). The page lays itself out by its window's shape.
+    // Floating: the full height of its screen, down the right side; from a screen too short for that (the Edge) to the
+    // biggest screen that's tall enough, and a screen stood on its side is filled. Filling a screen: moves to a screen
+    // stood on its side, or else becomes a floating window (a restart, as switching between the two always is).
+    void Shape(string v)
+    {
+        if (Solo || (v != "v" && v != "h")) return;
+        bool filled = Windowed && WindowState == FormWindowState.Maximized;
+        Screen on = Windowed ? Screen.FromControl(this) : Target();
+        Rectangle cur = Windowed ? (filled ? on.WorkingArea : Bounds) : on.Bounds;
+        if (v == "v")
+        {
+            if (cur.Height > cur.Width) return;                                // tall already
+            Rectangle keep = filled ? RestoreBounds : Bounds;
+            cfg.wide = string.Format("{0},{1},{2},{3},{4},{5},{6}", keep.X, keep.Y, keep.Width, keep.Height, filled ? 1 : 0, Windowed ? "window" : "edge", Windowed ? "" : cfg.monitor);
+            Screen up = null, big = null;
+            foreach (var s in Screen.AllScreens)
+            {
+                if (s.Bounds.Height > s.Bounds.Width && (up == null || s.Bounds.Height > up.Bounds.Height)) up = s;
+                if (s.WorkingArea.Height >= 1000 && (big == null || s.Bounds.Width * s.Bounds.Height > big.Bounds.Width * big.Bounds.Height)) big = s;
+            }
+            if (!Windowed && up != null) { Log("screen shape: vertical - filling " + up.DeviceName); SetScreen(up.DeviceName, "edge"); return; }
+            Screen to = on.WorkingArea.Height >= 1000 || big == null ? on : big;
+            Rectangle a = to.WorkingArea;
+            bool fill = a.Height > a.Width;
+            // not the whole height: three quarters of it, at most 1600, 16:5, down the right side
+            int th = Math.Max(T_MIN_H, Math.Min(1600, (int)Math.Round(a.Height * 0.75))), w = fill ? a.Width : Math.Max(T_MIN_W, (int)Math.Round(th * 0.3125));
+            Rectangle r = fill ? a : new Rectangle(a.Right - w - 12, a.Top + (a.Height - th) / 2, w, th);
+            // as you last left it, if it's still on a screen
+            string[] q = (cfg.tall ?? "").Split(','); int tx, ty, tw, tH;
+            if (!fill && Windowed && q.Length == 4 && int.TryParse(q[0], out tx) && int.TryParse(q[1], out ty) && int.TryParse(q[2], out tw) && int.TryParse(q[3], out tH) && tH > tw && tw >= T_MIN_W)
+                foreach (var s in Screen.AllScreens) if (s.WorkingArea.Contains(new Point(tx + tw / 2, ty + 20))) { r = new Rectangle(tx, ty, tw, tH); break; }
+            if (!Windowed)
+            {
+                cfg.mode = "window"; cfg.monitor = to.DeviceName; cfg.winX = r.X; cfg.winY = r.Y; cfg.winW = r.Width; cfg.winH = r.Height;
+                SaveSettings(); Log("screen shape: vertical - a floating window on " + to.DeviceName + ", restarting to switch"); Relaunch(); return;
+            }
+            if (WindowState != FormWindowState.Normal) WindowState = FormWindowState.Normal;
+            MinimumSize = MinSize(true);
+            Bounds = r;
+            if (fill) WindowState = FormWindowState.Maximized;
+            Remember(); SaveSettings(); TellHost();
+            Log("screen shape: vertical - " + Width + " x " + Height + " on " + Screen.FromControl(this).DeviceName + (fill ? ", filled" : ""));
+        }
+        else
+        {
+            if (cur.Height <= cur.Width) return;                               // wide already
+            string[] p = (cfg.wide ?? "").Split(',');
+            int x, y, w, h;
+            bool got = p.Length >= 7 && int.TryParse(p[0], out x) & int.TryParse(p[1], out y) & int.TryParse(p[2], out w) & int.TryParse(p[3], out h) && w > 100 && h > 50;
+            if (got && p[5] == "edge")
+            {
+                Log("screen shape: horizontal - filling the screen again");
+                if (!Windowed) SetScreen(p[6], "edge"); else { cfg.mode = "edge"; cfg.monitor = p[6]; SaveSettings(); Relaunch(); }
+                return;
+            }
+            if (!Windowed) { SetScreen("", "edge"); return; }                 // nothing kept: the screen it picks itself
+            int.TryParse(got ? p[0] : "0", out x); int.TryParse(got ? p[1] : "0", out y); int.TryParse(got ? p[2] : "0", out w); int.TryParse(got ? p[3] : "0", out h);
+            Rectangle r = new Rectangle(x, y, w, h);
+            bool seen = false;
+            foreach (var s in Screen.AllScreens) if (s.WorkingArea.IntersectsWith(r)) seen = true;
+            if (!got || !seen)
+            {
+                Rectangle a = on.WorkingArea; int ww = (int)Math.Min(a.Width * 0.9, 1920), hh = ww * 720 / 2560;
+                r = new Rectangle(a.Left + (a.Width - ww) / 2, a.Top + (a.Height - hh) / 2, ww, hh);
+            }
+            if (WindowState != FormWindowState.Normal) WindowState = FormWindowState.Normal;
+            Bounds = r;
+            MinimumSize = MinSize(false);
+            if (got && seen && p[4] == "1") WindowState = FormWindowState.Maximized;
+            Remember(); TellHost();
+            Log("screen shape: horizontal - " + r.Width + " x " + r.Height + (WindowState == FormWindowState.Maximized ? ", filled" : ""));
+        }
     }
 
     // IDENTIFY: each screen's number on it for a few seconds, as Windows' display settings do
@@ -4203,6 +4335,7 @@ class DashForm : Form
             }
             else if (msg.Contains("\"type\":\"screen-set\"")) { string m6 = msg; if (!Solo) BeginInvoke((Action)delegate { SetScreen(GameOverlay.Field(m6, "monitor"), GameOverlay.Field(m6, "mode")); }); }
             else if (msg.Contains("\"type\":\"identify\"")) { if (!Solo) BeginInvoke((Action)Identify); }
+            else if (msg.Contains("\"type\":\"shape\"")) { string m10 = msg; if (!Solo) BeginInvoke((Action)delegate { Shape(GameOverlay.Field(m10, "v")); }); }
             else if (msg.Contains("\"type\":\"inputs-set\"")) { string m7 = msg; if (!Solo) BeginInvoke((Action)delegate { if (inputs != null) inputs.Set(m7); }); }
             else if (msg.Contains("\"type\":\"inputs-seat\"")) { bool seatOn = msg.Contains("\"on\":true"); if (!Solo) BeginInvoke((Action)delegate { if (inputs != null) inputs.Seated = seatOn; }); }
             else if (msg.Contains("\"type\":\"inputs-test\"")) { if (!Solo) BeginInvoke((Action)delegate { if (inputs != null) inputs.Test(); }); }
@@ -4266,9 +4399,11 @@ class DashForm : Form
             else if (msg.Contains("\"type\":\"quit\"")) { if (Solo) BeginInvoke((Action)CloseSolo); else { Log("closed from the X"); BeginInvoke((Action)Quit); } }
             else if (msg.Contains("\"type\":\"popout\"") && !Solo) { string m3 = msg; BeginInvoke((Action)delegate { PopOut(TabFrom(m3)); }); }
             // an org window asked for from a solo window (the ORG tab popped out, SOCIAL's cards): the main window opens it
-            else if (msg.Contains("\"type\":\"popout\"") && Solo) { string m3 = msg; if (owner != null && !owner.IsDisposed) owner.BeginInvoke((Action)delegate { string t = TabFrom(m3); if (IsOrgWin(t) || IsPanelWin(t)) owner.PopOut(t); }); }
+            else if (msg.Contains("\"type\":\"popout\"") && Solo) { string m3 = msg; if (owner != null && !owner.IsDisposed) owner.BeginInvoke((Action)delegate { string t = TabFrom(m3); if (IsOrgWin(t) || IsPanelWin(t) || IsGroupWin(t)) owner.PopOut(t); }); }
             else if (msg.Contains("\"type\":\"keys\"")) { bool on = msg.Contains("\"on\":true"); BeginInvoke((Action)delegate { TakeKeys(on); }); }
             else if (msg.Contains("\"type\":\"drag\"")) BeginInvoke((Action)BeginMove);
+            else if (msg.Contains("\"type\":\"group-ready\"")) BeginInvoke((Action)TellGroup);
+            else if (msg.Contains("\"type\":\"group\"")) { string m6 = msg; BeginInvoke((Action)delegate { GroupMsg(m6); }); }
             else if (msg.Contains("\"type\":\"panelsize\"")) { string m5 = msg; BeginInvoke((Action)delegate { PanelSize(m5); }); }
             else if (msg.Contains("\"type\":\"fill\"")) BeginInvoke((Action)ToggleFill);
             else if (msg.Contains("\"type\":\"update-apply\"")) BeginInvoke((Action)ApplyUpdate);
@@ -4442,6 +4577,7 @@ class DashForm : Form
     void Go()
     {
         if (core == null) return;                                  // between engines (see Rebuild)
+        if (IsGroupWin(solo) && ServiceUp()) { core.Navigate(URL + "group.html?host=window"); return; }
         if (Solo && ServiceUp()) { core.Navigate(URL + "?solo=" + SoloQuery(solo) + "&host=window"); return; }
         if (ServiceUp()) { core.Navigate(URL + (Windowed ? "?host=window" : "")); return; }
         core.NavigateToString(Waiting("THE DASHBOARD SERVICE IS NOT RUNNING - SEE data" + (char)92 + "app.log"));
@@ -4855,6 +4991,7 @@ class DashForm : Form
         switch (t) { case "suit": return "On Foot"; case "flight": return "Flight"; case "ground": return "Ground"; case "mfd": return "MFD"; case "fleet": return "Social"; case "org": return "Org"; case "keys": return "Keybinds"; case "mining": return "Mining"; case "bp": return "Blueprints"; }
         if (IsOrgWin(t)) return "Org";
         if (IsPanelWin(t)) return t.StartsWith("mfd:") ? "MFD" : "Panel";
+        if (IsGroupWin(t)) return "Combined";
         return t;
     }
 
@@ -4867,8 +5004,8 @@ class DashForm : Form
             if (d.TryGetValue("tab", out t) && t != null && t.ToString() == "panel")      // a panel or an MFD page (6 Dec)
             {
                 object o; string k = null;
-                if (d.TryGetValue("mfd", out o) && o != null) k = "mfd:" + o; else if (d.TryGetValue("panel", out o) && o != null) k = "panel:" + o;
-                return IsPanelWin(k) ? k : null;
+                if (d.TryGetValue("mfd", out o) && o != null) k = "mfd:" + o; else if (d.TryGetValue("panel", out o) && o != null) k = "panel:" + o; else if (d.TryGetValue("group", out o) && o != null) k = "group:" + o;
+                return IsPanelWin(k) || IsGroupWin(k) ? k : null;
             }
             if (d.TryGetValue("tab", out t) && t != null && Array.IndexOf(TABS, t.ToString()) >= 0)
             {
@@ -4887,11 +5024,15 @@ class DashForm : Form
         if (tab == null || core == null) return;
         DashForm f;
         if (pops.TryGetValue(tab, out f) && !f.IsDisposed) { f.BringBack(); return; }
+        var inside = new List<string>();
+        if (IsPanelWin(tab)) { foreach (var kv in pops) if (IsGroupWin(kv.Key) && !kv.Value.IsDisposed && GroupKeys(kv.Key).Contains(tab)) { kv.Value.BringBack(); return; } }   // out already, in a combined window
+        else if (IsGroupWin(tab)) { inside = GroupKeys(tab); if (inside.Count < 2) { Log("combined pop-out " + tab + ": no layout kept for it"); SetPopOpen(tab, false); return; } }
         f = new DashForm(tab, this, env);
         pops[tab] = f;
         f.Show();
         SetPopOpen(tab, true);
-        Log("tab in its own window: " + tab);
+        Log("tab in its own window: " + tab + (inside.Count > 0 ? " (" + string.Join(", ", inside.ToArray()) + ")" : ""));
+        foreach (var k in inside) if (pops.TryGetValue(k, out f) && !f.IsDisposed) f.CloseSolo();   // each panel once: it's in the combined one now
         TellPopped();
     }
 
@@ -4900,6 +5041,7 @@ class DashForm : Form
     {
         pops.Remove(tab);
         SetPopOpen(tab, false);
+        if (IsGroupWin(tab)) KeepClosed(tab);
         Log("tab back on the bar: " + tab);
         TellPopped();
     }
@@ -4908,7 +5050,10 @@ class DashForm : Form
     {
         if (core == null) return;
         var open = new List<string>();
-        foreach (var kv in pops) if (!kv.Value.IsDisposed) open.Add(kv.Key);
+        var all = ReadPops();
+        foreach (var kv in pops) if (!kv.Value.IsDisposed) { open.Add(kv.Key); if (IsGroupWin(kv.Key)) open.AddRange(KeysOf(all, kv.Key)); }   // the panels inside count as out too
+        var shut = new List<Dictionary<string, object>>();                      // combined ones closed lately: the right-click menu offers them again
+        foreach (var kv in all) if (IsGroupWin(kv.Key) && !pops.ContainsKey(kv.Key)) shut.Add(new Dictionary<string, object> { { "id", kv.Key.Substring(6) }, { "keys", KeysOf(all, kv.Key) } });
         var wins = new List<Dictionary<string, object>>();
         foreach (var kv in pops)
         {
@@ -4917,7 +5062,7 @@ class DashForm : Form
             wins.Add(new Dictionary<string, object> { { "id", kv.Key }, { "name", nm }, { "a", kv.Value.SeePct }, { "hover", kv.Value.seeHover }, { "ghost", kv.Value.ghost } });
         }
         var js = new JavaScriptSerializer();
-        try { core.PostWebMessageAsString("{\"type\":\"popped\",\"tabs\":" + js.Serialize(open) + ",\"wins\":" + js.Serialize(wins) + "}"); } catch { }
+        try { core.PostWebMessageAsString("{\"type\":\"popped\",\"tabs\":" + js.Serialize(open) + ",\"wins\":" + js.Serialize(wins) + ",\"groups\":" + js.Serialize(shut) + "}"); } catch { }
     }
 
     void CloseSolo() { closingSolo = true; Close(); }
@@ -4955,6 +5100,213 @@ class DashForm : Form
     }
 
     // where each tab's window was, whether it's kept on top, and whether it was open: data\popouts.json
+    // ------------------------------------------------------------ COMBINED POP-OUTS
+    // "you go to drag gload into the velocity panel, it lets you combined them and customise the layout": let go of one
+    // panel's window with the mouse over another's and they become one window. That's a "group:<id>" window showing
+    // app/group.html, which holds each panel in a frame of its own. Its layout is a tree, kept in popouts.json:
+    //   a panel { k:"panel:g" }, or a split { d:"r"|"c" (a row or a column), c:[...], s:[sizes] }
+    // The page owns the tree once it's open (moving, sizing, pulling out) and sends it here on every change, with where
+    // each panel is ("cells", as parts of the window), so a drop can land beside the right one.
+    Rectangle moveFrom;                        // where the window was when this move or resize began
+    DropMark mark; DashForm dropOn; string dropSide, dropAt;
+    DashForm joining;                          // the window being taken into this combined one: closed once the page has it
+    List<object[]> cells = new List<object[]>();   // key, x, y, w, h (0 to 1)
+    const double JOIN_GROW = 1.35;             // a panel taken in is made at most this much bigger to match
+
+    static List<string> KeysIn(object node, int deep)
+    {
+        var l = new List<string>(); var d = node as Dictionary<string, object>; object o;
+        if (d == null || deep > 10) return l;
+        if (d.TryGetValue("k", out o) && o != null) { if (IsPanelWin(o.ToString())) l.Add(o.ToString()); return l; }
+        if (d.TryGetValue("c", out o) && o is System.Collections.IEnumerable && !(o is string)) foreach (var c in (System.Collections.IEnumerable)o) l.AddRange(KeysIn(c, deep + 1));
+        return l;
+    }
+    static List<string> KeysOf(Dictionary<string, object> all, string group)
+    {
+        object o; var e = all.TryGetValue(group, out o) ? o as Dictionary<string, object> : null;
+        return e != null && e.TryGetValue("tree", out o) ? KeysIn(o, 0) : new List<string>();
+    }
+    List<string> GroupKeys(string group) { return KeysOf(ReadPops(), group); }
+    // this window as something to put into a layout: its panel or its tree, and its size now
+    Dictionary<string, object> AsPart()
+    {
+        if (!IsGroupWin(solo)) return new Dictionary<string, object> { { "k", solo } };
+        object o; return PopEntry(ReadPops(), solo).TryGetValue("tree", out o) ? o as Dictionary<string, object> : null;
+    }
+
+    // the pop-out under the mouse that this one could join, the front one if they overlap
+    DashForm JoinTarget(Native.POINT p)
+    {
+        if (owner == null || owner.IsDisposed) return null;
+        var hit = new Dictionary<IntPtr, DashForm>(); DashForm one = null;
+        foreach (var f in owner.pops.Values)
+            if (f != this && !f.IsDisposed && f.IsHandleCreated && f.Visible && !f.ghost && f.WindowState == FormWindowState.Normal && CanJoin(f.solo) && f.Bounds.Contains(p.X, p.Y)) { hit[f.Handle] = f; one = f; }
+        if (hit.Count < 2) return one;
+        int n = 0; DashForm t;
+        for (var h = Native.GetTopWindow(IntPtr.Zero); h != IntPtr.Zero && n < 4000; h = Native.GetWindow(h, 2), n++) if (hit.TryGetValue(h, out t)) return t;   // GW_HWNDNEXT: front to back
+        return one;
+    }
+    // while it's dragged: which window, which side, and the mark that shows it
+    void DropLook()
+    {
+        Native.POINT p; Native.GetCursorPos(out p);
+        dropOn = JoinTarget(p);
+        if (dropOn == null) { if (mark != null && mark.Visible) mark.Hide(); return; }
+        Rectangle b = dropOn.Bounds, box = b; dropAt = null;
+        int rim = Math.Min(18, Math.Min(b.Width, b.Height) / 8);               // the very edge of a combined window: beside all of it
+        bool whole = p.X < b.Left + rim || p.X >= b.Right - rim || p.Y < b.Top + rim || p.Y >= b.Bottom - rim;
+        if (IsGroupWin(dropOn.solo) && !whole)
+            foreach (var c in dropOn.cells)
+            {
+                var q = new Rectangle(b.Left + (int)((double)c[1] * b.Width), b.Top + (int)((double)c[2] * b.Height), (int)((double)c[3] * b.Width), (int)((double)c[4] * b.Height));
+                if (q.Contains(p.X, p.Y)) { box = q; dropAt = (string)c[0]; break; }
+            }
+        double fx = (p.X - box.Left) / (double)Math.Max(1, box.Width), fy = (p.Y - box.Top) / (double)Math.Max(1, box.Height);
+        double m = Math.Min(Math.Min(fx, 1 - fx), Math.Min(fy, 1 - fy));
+        dropSide = m == fx ? "l" : m == 1 - fx ? "r" : m == fy ? "t" : "b";
+        int zw = Math.Max(12, (int)(box.Width * 0.36)), zh = Math.Max(10, (int)(box.Height * 0.36));
+        if (mark == null || mark.IsDisposed) mark = new DropMark();
+        mark.Mark(dropSide == "l" ? new Rectangle(box.Left, box.Top, zw, box.Height) : dropSide == "r" ? new Rectangle(box.Right - zw, box.Top, zw, box.Height)
+            : dropSide == "t" ? new Rectangle(box.Left, box.Top, box.Width, zh) : new Rectangle(box.Left, box.Bottom - zh, box.Width, zh));
+    }
+    // let go: true if it's joining another
+    bool DropDone()
+    {
+        var t = dropOn; dropOn = null;
+        if (mark != null) { mark.Close(); mark.Dispose(); mark = null; }
+        if (t == null || t.IsDisposed || Bounds == moveFrom) return false;      // Escape puts it back where it was: not a drop
+        string side = dropSide, at = dropAt;
+        owner.BeginInvoke((Action)delegate { try { owner.Combine(t, this, side, at); } catch (Exception ex) { owner.Log("combining pop-outs: " + ex.Message); } });
+        return true;
+    }
+
+    // the main window: s goes to that side of t ("l", "r", "t", "b"), beside the panel "at" if t is a combined window
+    void Combine(DashForm t, DashForm s, string side, string at)
+    {
+        if (t == null || s == null || t == s || t.IsDisposed || s.IsDisposed) return;
+        var part = s.AsPart(); if (part == null) return;
+        if (IsGroupWin(t.solo))
+        {
+            if (t.core == null) return;
+            t.joining = s;
+            t.core.PostWebMessageAsString(new JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "type", "group-add" }, { "tree", part }, { "w", s.Width }, { "h", s.Height }, { "side", side }, { "at", at } }));
+            return;
+        }
+        bool row = side == "l" || side == "r", first = side == "l" || side == "t";
+        double tw = t.Width, th = t.Height, add = row ? Math.Min(s.Width * th / s.Height, s.Width * JOIN_GROW) : Math.Min(s.Height * tw / s.Width, s.Height * JOIN_GROW);
+        double w = row ? tw + add : tw, h = row ? th : th + add;
+        Rectangle wa = Screen.FromControl(t).WorkingArea;
+        double k = Math.Min(1, Math.Min(wa.Width / w, wa.Height / h));
+        double x = side == "l" ? t.Left - add : t.Left, y = side == "t" ? t.Top - add : t.Top;
+        w *= k; h *= k;
+        x = Math.Max(wa.Left, Math.Min(wa.Right - w, x)); y = Math.Max(wa.Top, Math.Min(wa.Bottom - h, y));
+        object mine = t.AsPart(), its = part; double ms = row ? tw : th;
+        var tree = new Dictionary<string, object> { { "d", row ? "r" : "c" }, { "c", first ? new[] { its, mine } : new[] { mine, its } }, { "s", first ? new[] { Math.Round(add), ms } : new[] { ms, Math.Round(add) } } };
+        string id = "group:" + Convert.ToString((DateTime.UtcNow.Ticks / 100000) % 0xFFFFFFFFFFL, 16);
+        var all = ReadPops(); var e = PopEntry(all, id);
+        e["tree"] = tree; e["x"] = (int)x; e["y"] = (int)y; e["w"] = (int)w; e["h"] = (int)h;
+        e["pinned"] = t.cfg.pinned; e["see"] = t.SeePct; e["hover"] = t.seeHover;
+        WritePops(all);
+        Log("pop-outs combined: " + t.solo + " + " + s.solo + " (" + side + ")");
+        PopOut(id);                                                 // which closes the two
+        if (!s.IsDisposed) s.CloseSolo();                           // (a combined window put into a panel's)
+        if (IsGroupWin(s.solo)) ForgetGroup(s.solo);
+        TellPopped();
+    }
+
+    void TellGroup()
+    {
+        if (core == null || !IsGroupWin(solo)) return;
+        object o; if (!PopEntry(ReadPops(), solo).TryGetValue("tree", out o)) return;
+        core.PostWebMessageAsString(new JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "type", "group-tree" }, { "tree", o } }));
+    }
+
+    // the page's layout changed: { tree, cells, name, w, h (a new size, in screen pixels), out (a panel pulled out) }
+    void GroupMsg(string msg)
+    {
+        if (!IsGroupWin(solo) || IsDisposed || owner == null || owner.IsDisposed) return;
+        try
+        {
+            var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(msg); object o, o2;
+            object tree; if (!d.TryGetValue("tree", out tree)) return;
+            var keys = KeysIn(tree, 0);
+            if (keys.Count > 24) return;
+            var was = GroupKeys(solo);
+            if (keys.Count > 0) { var all = ReadPops(); PopEntry(all, solo)["tree"] = tree; WritePops(all); }
+            cells.Clear();
+            if (d.TryGetValue("cells", out o) && o is System.Collections.IEnumerable)
+                foreach (var c in (System.Collections.IEnumerable)o)
+                {
+                    var q = c as Dictionary<string, object>; if (q == null) continue;
+                    cells.Add(new object[] { q["k"].ToString(), Convert.ToDouble(q["x"]), Convert.ToDouble(q["y"]), Convert.ToDouble(q["w"]), Convert.ToDouble(q["h"]) });
+                }
+            if (d.TryGetValue("name", out o) && o != null && o.ToString().Length > 0)
+            {
+                string n = o.ToString(); if (n.Length > 60) n = n.Substring(0, 57) + "...";
+                Text = cfg.name + " - " + System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(n.ToLowerInvariant());
+            }
+            if (d.TryGetValue("w", out o) && o != null && d.TryGetValue("h", out o2) && o2 != null)
+            {
+                Rectangle wa = Screen.FromControl(this).WorkingArea;
+                double w = Math.Max(120, Convert.ToDouble(o)), h = Math.Max(50, Convert.ToDouble(o2)), k = Math.Min(1, Math.Min(wa.Width / w, wa.Height / h));
+                int iw = (int)Math.Round(w * k), ih = (int)Math.Round(h * k);
+                Bounds = new Rectangle(Math.Max(wa.Left, Math.Min(wa.Right - iw, Left)), Math.Max(wa.Top, Math.Min(wa.Bottom - ih, Top)), iw, ih);
+                Remember();
+            }
+            var j = joining;
+            if (j != null) { joining = null; if (!j.IsDisposed && keys.Contains(IsGroupWin(j.solo) ? GroupKeysFirst(j.solo) : j.solo)) { string js = j.solo; j.CloseSolo(); if (IsGroupWin(js)) owner.ForgetGroup(js); } }
+            if (keys.Count != was.Count) Log("combined pop-out " + solo + ": " + string.Join(", ", keys.ToArray()));
+            string pulled = d.TryGetValue("out", out o) && o != null && IsPanelWin(o.ToString()) ? o.ToString() : null;
+            if (keys.Count < 2) { string last = keys.Count == 1 ? keys[0] : null; var g = this; owner.BeginInvoke((Action)delegate { owner.Dissolve(g, last, pulled); }); return; }
+            if (pulled != null) { var at = Bounds; owner.BeginInvoke((Action)delegate { owner.PopBeside(pulled, at, true); }); }
+            owner.TellPopped();
+        }
+        catch (Exception ex) { Log("combined pop-out: " + ex.Message); }
+    }
+    string GroupKeysFirst(string g) { var l = GroupKeys(g); return l.Count > 0 ? l[0] : ""; }
+
+    // one panel left: an ordinary pop-out again, where the combined window was
+    void Dissolve(DashForm g, string last, string pulled)
+    {
+        var at = g.Bounds; string id = g.solo;
+        if (!g.IsDisposed) g.CloseSolo();
+        ForgetGroup(id);
+        if (last != null) PopBeside(last, at, false);
+        if (pulled != null) PopBeside(pulled, at, true);
+        TellPopped();
+    }
+    // a panel out of a combined window: at its own last size, beside that window (or in its place)
+    void PopBeside(string key, Rectangle g, bool beside)
+    {
+        var all = ReadPops(); var e = PopEntry(all, key); object o;
+        int w = e.TryGetValue("w", out o) && o is int ? (int)o : 0, h = e.TryGetValue("h", out o) && o is int ? (int)o : 0;
+        if (w > 0 && h > 0)
+        {
+            Rectangle wa = Screen.FromRectangle(g).WorkingArea; int x = g.Left, y = g.Top;
+            if (beside) { x = g.Right + 12; if (x + w > wa.Right) x = g.Left - w - 12; if (x < wa.Left) { x = g.Left + 40; y = g.Top + 40; } }
+            e["x"] = Math.Max(wa.Left, Math.Min(wa.Right - w, x)); e["y"] = Math.Max(wa.Top, Math.Min(wa.Bottom - h, y));
+            WritePops(all);
+        }
+        PopOut(key);
+    }
+    void ForgetGroup(string id) { var all = ReadPops(); if (all.Remove(id)) WritePops(all); }
+    // a combined window closed: its layout is kept so it can be opened again - the last six, one for each set of panels
+    void KeepClosed(string id)
+    {
+        var all = ReadPops(); object o;
+        PopEntry(all, id)["closed"] = (int)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalSeconds;
+        var mine = new HashSet<string>(KeysOf(all, id)); var shut = new List<KeyValuePair<int, string>>();
+        foreach (var k in new List<string>(all.Keys))
+        {
+            if (!IsGroupWin(k) || pops.ContainsKey(k)) continue;
+            if (k != id && mine.SetEquals(KeysOf(all, k))) { all.Remove(k); continue; }
+            shut.Add(new KeyValuePair<int, string>(PopEntry(all, k).TryGetValue("closed", out o) && o is int ? (int)o : 0, k));
+        }
+        shut.Sort(delegate (KeyValuePair<int, string> a, KeyValuePair<int, string> b) { return b.Key.CompareTo(a.Key); });
+        for (int i = 6; i < shut.Count; i++) all.Remove(shut[i].Value);
+        WritePops(all);
+    }
+
     string PopsPath { get { return Path.Combine(data, "popouts.json"); } }
     Dictionary<string, object> ReadPops()
     {
@@ -4975,7 +5327,7 @@ class DashForm : Form
         foreach (var kv in ReadPops())
         {
             var e = kv.Value as Dictionary<string, object>; object o;
-            if (e != null && e.TryGetValue("open", out o) && o is bool && (bool)o && (Array.IndexOf(TABS, kv.Key) >= 0 || IsPanelWin(kv.Key))) list.Add(kv.Key);
+            if (e != null && e.TryGetValue("open", out o) && o is bool && (bool)o && (Array.IndexOf(TABS, kv.Key) >= 0 || IsPanelWin(kv.Key) || IsGroupWin(kv.Key))) list.Add(kv.Key);
         }
         return list;
     }
@@ -5048,6 +5400,8 @@ class DashForm : Form
                 if (d.TryGetValue("overlaySize", out v) && v != null && "sml".Contains(v.ToString()) && v.ToString().Length == 1) cfg.overlaySize = v.ToString();
                 if (d.TryGetValue("scan", out v) && v is bool) cfg.scan = (bool)v;
                 if (d.TryGetValue("bind", out v) && v != null) cfg.bind = v.ToString();
+                if (d.TryGetValue("wide", out v) && v != null) cfg.wide = v.ToString();
+                if (d.TryGetValue("tall", out v) && v != null) cfg.tall = v.ToString();
             }
         }
         catch (Exception e) { Log("window.json unreadable, using defaults: " + e.Message); }
@@ -5062,7 +5416,7 @@ class DashForm : Form
             var d = new Dictionary<string, object>();
             d["monitor"] = cfg.monitor; d["hideFromCapture"] = cfg.hideFromCapture; d["python"] = cfg.python; d["devTools"] = cfg.devTools;
             d["port"] = cfg.port; d["name"] = cfg.name; d["mode"] = cfg.mode;
-            d["winX"] = cfg.winX; d["winY"] = cfg.winY; d["winW"] = cfg.winW; d["winH"] = cfg.winH; d["pinned"] = cfg.pinned; d["bind"] = cfg.bind; d["overlay"] = cfg.overlay; d["overlaySize"] = cfg.overlaySize; d["scan"] = cfg.scan;
+            d["winX"] = cfg.winX; d["winY"] = cfg.winY; d["winW"] = cfg.winW; d["winH"] = cfg.winH; d["pinned"] = cfg.pinned; d["bind"] = cfg.bind; d["overlay"] = cfg.overlay; d["overlaySize"] = cfg.overlaySize; d["scan"] = cfg.scan; d["wide"] = cfg.wide; d["tall"] = cfg.tall;
             File.WriteAllText(settingsPath, new JavaScriptSerializer().Serialize(d));
         }
         catch { }
