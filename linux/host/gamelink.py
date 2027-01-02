@@ -8,6 +8,7 @@
 #            it for a real one, so the keys go to the window in front
 # Each says when it can't be used, and the host goes back to xdotool.
 import os
+import re
 import sys
 
 from gi.repository import Gio, GLib
@@ -26,6 +27,26 @@ function tell(w) {
 workspace.windowActivated.connect(tell);
 tell(workspace.activeWindow);
 """ % (NAME, PATH, NAME)
+
+# The desktop's screen sharing question opens on the dash's monitor, under the dash
+# (a layer-shell panel over every window): nobody sees it, and a key meant for the
+# game cancels it. While it is asked, it goes to the middle of the game's screen.
+ASK = PLUGIN + "-ask"
+ASK_SCRIPT = """
+function lift(w) {
+    if (!w || String(w.resourceClass) != "org.freedesktop.impl.portal.desktop.kde") return;
+    var all = workspace.stackingOrder, to = null;
+    for (var i = 0; i < all.length; i++)
+        if (/^(starcitizen|cryengine)/i.test(String(all[i].resourceClass))) to = all[i].output;
+    if (!to) return;
+    var g = w.frameGeometry, o = to.geometry;
+    w.frameGeometry = {x: Math.round(o.x + (o.width - g.width) / 2),
+                       y: Math.round(o.y + (o.height - g.height) / 2), width: g.width, height: g.height};
+    if (ACTIVATE) workspace.activeWindow = w;
+}
+workspace.windowAdded.connect(lift);
+workspace.stackingOrder.forEach(lift);
+"""
 
 
 def is_game(cls, pid):
@@ -63,15 +84,52 @@ class Front:
         return self.bus.call_sync("org.kde.KWin", path, iface, method, args, None,
                                   Gio.DBusCallFlags.NO_AUTO_START, 2000, None)
 
-    def _load(self):
-        f = os.path.join(GLib.get_user_runtime_dir(), PLUGIN + ".js")
+    def _script(self, name, text):
+        f = os.path.join(GLib.get_user_runtime_dir(), name + ".js")
+        with open(f, "w") as out:
+            out.write(text)
+        s = "org.kde.kwin.Scripting"
+
+        def load(nm):
+            return self._kwin("/Scripting", s, "loadScript", GLib.Variant("(ss)", (f, nm))).unpack()[0]
+
+        def unload(nm):
+            self._kwin("/Scripting", s, "unloadScript", GLib.Variant("(s)", (nm,)))
+
+        # KWin numbers a script by how many are loaded, so after an unload the number can
+        # be one still in use: "run" would then reach the other script and this one would
+        # never start. Fillers, loaded and not run, push the number past those in use
+        unload(name)
+        used = set(re.findall(r'node name="Script(\d+)"', self._kwin(
+            "/Scripting", "org.freedesktop.DBus.Introspectable", "Introspect").unpack()[0]))
+        fillers = []
         try:
-            with open(f, "w") as out:
-                out.write(SCRIPT)
-            s = "org.kde.kwin.Scripting"
-            self._kwin("/Scripting", s, "unloadScript", GLib.Variant("(s)", (PLUGIN,)))
-            n = self._kwin("/Scripting", s, "loadScript", GLib.Variant("(ss)", (f, PLUGIN))).unpack()[0]
+            n = load(name)
+            while str(n) in used and len(fillers) < 20:
+                unload(name)
+                fillers.append("%s-fill%d" % (name, len(fillers)))
+                load(fillers[-1])
+                n = load(name)
             self._kwin("/Scripting/Script%d" % n, "org.kde.kwin.Script", "run")
+        finally:
+            for nm in fillers:
+                unload(nm)
+
+    def asking(self, on, activate=True):
+        # the screen sharing question is up (on) or answered (off)
+        if self.bus is None:
+            return
+        try:
+            if on:
+                self._script(ASK, ASK_SCRIPT.replace("ACTIVATE", "true" if activate else "false"))
+            else:
+                self._kwin("/Scripting", "org.kde.kwin.Scripting", "unloadScript", GLib.Variant("(s)", (ASK,)))
+        except (GLib.Error, OSError) as e:
+            self.log("the screen sharing question may be under the dash: %s" % e)
+
+    def _load(self):
+        try:
+            self._script(PLUGIN, SCRIPT)
         except (GLib.Error, OSError) as e:
             self.game = None
             self.log("no window check through KWin: %s" % e)

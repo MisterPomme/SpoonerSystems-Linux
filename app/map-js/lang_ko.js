@@ -449,6 +449,9 @@ SIGN OUT EVERYWHERE|모든 곳에서 로그아웃
 TAP AGAIN TO SIGN OUT EVERYWHERE|다시 탭하면 모든 곳에서 로그아웃
 SIGNED OUT ON EVERY PC AND DEVICE|모든 PC와 기기에서 로그아웃됨
 A TAB ON THE LEFT OF FLIGHT|FLIGHT 왼쪽의 탭
+A TAB ON THE LEFT OF THESE PAGES|이 페이지들 왼쪽의 탭
+SLIDES OUT ON THE PAGES YOU CHOOSE, NEVER OVER THE GAME|선택한 페이지에서 나오며, 게임 위에는 절대 표시되지 않습니다
+THE LANDING CAMERA IS ON THE LEFT SIDE|착륙 카메라가 왼쪽에 있습니다
 TAP IT AND THE LANDING CAMERA SLIDES OUT|누르면 착륙 카메라가 나옵니다
 COMES OUT WITH THE LANDING GEAR|랜딩 기어와 함께 나옴
 OFF: ONLY WHEN YOU TAP ITS TAB|끔: 탭을 누를 때만
@@ -1651,6 +1654,13 @@ ON YOUR MARKERS|내 마커에 있음
 ADD TO MY MARKERS|내 마커에 추가
 EXACT SPOT NOT SHARED YET|정확한 위치 아직 없음
 LOCATION NOT SHARED YET|위치 아직 없음
+BEACON PARTY|신호 파티
+CALLED THE BEACON|신호를 보냄
+COMING TO YOU|당신에게 오는 중
+ON YOUR WAY|당신은 가는 중
+ON THEIR WAY|가는 중
+THEIR LOCATION|상대 위치
+NEEDS A RIDE|이동 수단 필요
 WITH YOU NOW|옆에 있음
 WITH THEM NOW|도착함
 JUMPING|점프 중
@@ -2671,8 +2681,29 @@ Counts itself. Friends and org mates don't count.|자동 집계. 친구와 조�
 ~SHARE MY COMPLETED CONTRACTS WITH {}|내가 완료한 계약 공유: {}
 Only the total is sent, from when you turned it on. Whoever signs off promotions can see it. Turn it off any time.|켠 시점부터의 합계만 전송됩니다. 진급을 승인하는 사람이 볼 수 있습니다. 언제든 끌 수 있습니다.
 Off: contracts don't count for you until you turn it on. Only the total is sent, and whoever signs off promotions can see it.|꺼짐: 켜기 전에는 계약이 집계되지 않습니다. 합계만 전송되며, 진급을 승인하는 사람이 볼 수 있습니다.
+POSTED TO YOUR ORG'S DISCORD. NOBODY IN THE APP COULD TAKE IT|조직의 DISCORD에 게시했습니다. 앱에서 받을 수 있는 사람이 없었습니다
 SOMEONE SHARED A LOCATION|누군가 위치를 공유함
 YOUR DISCORD STAYS YOURS|DISCORD는 그대로 당신의 것입니다
 THIS LINK CAN ONLY POST TO THAT ONE CHANNEL. IT CAN'T READ MESSAGES, SEE MEMBERS OR CHANGE YOUR SERVER. IT'S STORED SCRAMBLED, NEVER SHOWN TO ANYONE, AND USED ONLY FOR WHAT YOU TICK. DELETE THE WEBHOOK IN DISCORD AND IT STOPS STRAIGHT AWAY.|이 링크는 그 채널 하나에 글을 올리는 것만 가능합니다. 메시지를 읽거나, 멤버를 보거나, 서버를 변경할 수 없습니다. 링크는 암호화되어 저장되고, 누구에게도 표시되지 않으며, 체크한 항목에만 사용됩니다. DISCORD에서 웹후크를 삭제하면 바로 중단됩니다.
 THE DISCORD FEED IS NOT SWITCHED ON YET|DISCORD 피드가 아직 켜져 있지 않습니다
+EVERY WEEK|매주
+EVERY MONTH|매월
+REPEATS EVERY WEEK|매주 반복
+REPEATS EVERY MONTH|매월 반복
+SAME DATE EACH MONTH|매월 같은 날짜
+SAVE JUST THIS ONE|이번만 저장
+SAVE THIS AND ALL LATER|이번과 이후 모두 저장
+CANCEL JUST THIS ONE|이번만 취소
+CANCEL THIS AND ALL LATER|이번과 이후 모두 취소
+SAME AS YOUR PC|PC와 동일하게
+ONE DASH ON BOTH SCREENS: WHAT YOU CHANGE ON ONE CHANGES ON THE OTHER · OFF: THIS DEVICE'S OWN DASH COMES BACK|두 화면에 하나의 대시: 한쪽에서 바꾸면 다른 쪽도 바뀝니다 · 끄기: 이 기기의 원래 대시로 돌아갑니다
+GO TO THE PAGE FOR WHAT YOU'RE DOING, ON THIS DEVICE ONLY · OFF: IT STAYS ON ITS TAB WHEN YOUR PC SWITCHES|지금 하는 일의 페이지로 이동, 이 기기에서만 · 끔: PC가 전환해도 탭 유지
+AUTO SWITCH OFF: THE DEVICE STAYS ON ITS TAB WHEN YOUR PC SWITCHES BY ITSELF.|자동 전환 꺼짐: PC가 스스로 전환해도 기기는 자기 탭에 머뭅니다.
+SAME TAB TOO|탭도 같게
+CHANGE TABS ON ONE AND THE OTHER FOLLOWS · OFF: EACH SCREEN KEEPS ITS OWN TAB|한쪽에서 탭을 바꾸면 다른 쪽도 따라갑니다 · 끄기: 화면마다 다른 탭
+CHANGED FROM ANOTHER DEVICE|다른 기기에서 변경됨
+PAGES YOU REARRANGED THERE TODAY · PUTS THEM BACK AS THEY WERE HERE|오늘 그 기기에서 재배치한 페이지 · 여기 있던 상태로 되돌립니다
+YOUR PAGE IS BACK AS IT WAS|페이지가 원래대로 돌아왔습니다
+IT CAN ALSO CHANGE YOUR TABS, PAGES AND LISTS HERE.|여기의 탭, 페이지, 목록도 바꿀 수 있습니다.
+IS YOUR CHAT SHOWING IN THE GAME? IT DOESN'T WORK IN 3RD PERSON|게임에 채팅창이 보이나요? 3인칭에서는 작동하지 않습니다
 `,FIRST={terms:"시작하기 전에",screen:"화면",sign:"로그인",alerts:"알림",lang:"언어",langAuto:"Windows 언어에 맞춰 선택했습니다. 설정 > 언어에서 언제든 바꿀 수 있습니다.",langNote:"설정 > 언어에서 언제든 바꿀 수 있습니다.",screenTitle:"어디에 표시할까요?",screenSub:"Windows에 배치된 화면 그대로입니다. 화면을 하나 고른 뒤 표시 방식을 선택하세요.",yourScreens:"내 화면",identify:"식별 · 화면별 번호 표시",suggestNote:"추천 순서: 2560 × 720의 32:9 화면(Xeneon Edge), 그다음 메인이 아닌 32:9 화면입니다. 32:9 화면이 없으면 플로팅 창을 추천합니다.",howOn:"화면 {n}에 표시하는 방식",fill:"화면 채우기",fillSub:"대시보드 전체를 화면 끝까지 채웁니다. 게임 옆에 둔 32:9 터치스크린에 가장 좋습니다. COCKPIT LOCK을 켜면 마우스가 들어오지 않습니다.",float:"플로팅 창",floatSub:"옮기고 크기를 조절하며 게임 위에 고정할 수 있는 창입니다. 화면이 하나뿐이거나 다른 용도로도 쓰는 화면에 가장 좋습니다.",mainWarn:"메인 화면입니다. 가득 채우면 게임이 가려지므로 플로팅 창이나 다른 화면을 선택하세요.",orientTitle:"가로 또는 세로",wide:"가로",upright:"세로",orientNote:"세로를 선택하면 앱 창이 세로로 길어집니다. 큰 화면의 옆쪽에 두거나 세로로 세운 화면을 채울 때 좋습니다. 설정 > 화면에서 언제든 바꿀 수 있습니다.",signTitle:"소셜 기능 로그인",signSub:"다른 기능은 로그인 없이도 모두 작동합니다: 도보, 비행, 지상, MFD, 키 설정.",friends:"친구",friendsSub:"누가 어디에 접속해 있는지 보고 친구를 추가하세요. 목록은 다른 PC에서도 그대로 유지됩니다.",party:"파티",partySub:"파티원의 체력, 함선, 실드를 확인합니다.",lfg:"파티 찾기",lfgSub:"함께할 파티를 찾거나 직접 모집하세요.",orgs:"조직",orgsSub:"ORG 탭에서 가입하거나 새로 만드세요.",signNote:"다른 사람에게는 게임에서 읽어 온 Star Citizen 이름이 표시되고, Twitch나 Discord는 작은 표시로만 나타납니다. 로그인은 브라우저에서 진행되므로 앱은 비밀번호를 볼 수 없습니다. 파티 서버에는 Twitch 또는 Discord 사용자 번호와 이름, 친구 코드, 친구 목록만 저장됩니다.",signWith:"로그인 방법",linkNote:"나중에 둘 다 사용하면 연동됩니다. 친구 목록도 하나, 조직도 하나입니다.",skip:"로그인 없이 사용",skipNote:"이 경우 친구는 이 PC에만 저장됩니다. 설정 > 소셜 및 계정에서 나중에 로그인하거나 소셜 기능을 끌 수 있습니다.",signedIn:"로그인됨 ✓",finishBrowser:"브라우저에서 완료하세요",opensBrowser:"브라우저가 열립니다",loading:"불러오는 중…",alertsTitle:"게임 위 알림",alertsSub:"초대, 친구 요청, 구조 신호가 게임 화면 상단에 표시되어 여기서 응답해야 할 때를 알 수 있습니다.",overGame:"게임 위 표시",on:"켜짐",off:"꺼짐",size:"크기",small:"작게",medium:"보통",large:"크게",test:"테스트 · 지금 게임에 표시",alertsNote:"알림은 클릭할 수 없으며 마우스나 키보드를 가로채지 않습니다. 게임이 Borderless 모드여야 합니다. 설정 > 게임 오버레이에서 언제든 바꿀 수 있습니다.",looks:"표시 예시",sample:"<b>KESTREL</b> 님이 파티에 초대했습니다 · Spooner 화면에서 응답하세요",offNote:"게임 위에 아무것도 표시하지 않습니다. 초대는 앱에 계속 표시됩니다.",accept:"동의합니다",acceptNext:"동의 · 다음",showHere:"여기에 표시",finish:"완료",next:"다음",back:"뒤로",stepOf:"{i}/{n}단계",changeScreen:"· 설정 > 화면 또는 트레이 아이콘에서 언제든 변경 가능",suggested:"추천",main:"메인",scrTitle:"화면 {n}: {w} x {h}",scrMain:", 메인 화면",toastSwitch:"전환 중 - 선택한 화면에서 앱이 다시 시작됩니다",toastWaitSign:"로그인을 마치면 앱이 전환됩니다",toastTest:"메인 화면 상단에 테스트 알림이 표시되고 있습니다",termsBody:["Spooner Systems는 팬이 만든 비공식 앱입니다. Cloud Imperium이나 Corsair와 제휴 관계가 없고 두 회사의 보증이나 지원도 받지 않으므로, CIG 고객지원에 이 앱에 대해 문의하지 말아 주세요. Star Citizen과 그 함선(모델 포함), 이름 및 기타 모든 게임 콘텐츠는 Cloud Imperium의 소유입니다.",'이 앱은 무료이며 절대 판매되지 않습니다. 있는 그대로 제공되는 베타 버전이므로 사용에 따른 위험은 본인이 부담하며, Star Citizen 자체 약관을 지키는 것도 본인의 책임입니다. 게임 설정과 키 설정은 해당 버튼을 누를 때만 변경하고, 키 입력은 Star Citizen이 맨 앞에 있는 상태에서 버튼을 터치할 때만 합니다. 게임 패치로 일부 기능이 작동하지 않을 수 있습니다. 데이터는 파티, 친구, 파티 찾기, 조직, 직접 보내기로 선택한 보고서, 업데이트 확인을 위해서만 전송합니다. "다른 기기에서 사용"을 켜면 본인의 네트워크에 추가한 기기에서도 대시보드를 볼 수 있고, 허용하면 버튼도 누를 수 있습니다.',"약관 전문과 PC에서 전송되는 정보의 정확한 내용은 앱 폴더의 LICENSE 파일에 있습니다. 이 파일은 영어로 되어 있으며 영어 약관이 적용됩니다. 이 안내는 설정 > 도움말 및 업데이트 > 정보에서 언제든 볼 수 있습니다."]};

@@ -113,8 +113,9 @@ It only sends something in these cases:
   from this PC. It doesn't go through the party server or the internet. The
   link isn't encrypted, so use it only on a network you trust, such as your
   own home. A device can only look until you press ALLOW CONTROLS for it; it can
-  then press the dash's buttons, switch its alerts, and change your BLUEPRINTS
-  list. Which devices you added is saved on this PC only (data\remote.json),
+  then press the dash's buttons, switch its alerts, and change your tabs, pages,
+  most of the dash's settings and your lists (such as BLUEPRINTS, cargo and map
+  markers). Which devices you added is saved on this PC only (data\remote.json),
   and REMOVE shuts one out.
 - Counting (Settings > COUNT ME, on unless you switch it off): once a day, the
   app tells the party server it's running, with a random number it made for
@@ -198,6 +199,10 @@ It only sends something in these cases:
   org goals, locations members share with the org, and who joined, applied,
   was promoted, left, was removed or was banned, with player names. A shared
   location is posted with the marker's name, where it is and its code.
+  Beacons and groups members make for the org can be posted too. A beacon's
+  post has its type, the player's name and their star system, not the exact
+  place. A group's post has the player's name and the group's details, such as
+  its message, start time and roles.
   Deleting the webhook in Discord stops it straight away. Posts already made
   are on that Discord, and its owners look after them.
 - None of this needs your real name, email, passwords or payment details.
@@ -211,7 +216,11 @@ It only sends something in these cases:
   Windows username taken out, plus your player name, the language your game is
   set to and any language pack in it (with the start of contract messages the
   app couldn't read), anything you typed and any
-  pictures you add. REPORT MINING SCANNER ISSUE also takes a picture of your
+  pictures you add. SEND REPORT also includes your Windows version, the name
+  and memory of your graphics card, and the version and date of its driver.
+  For each crash of the app, it adds whether the game was running or stopped
+  around then, and which graphics driver events Windows recorded in the two
+  minutes before and after it. REPORT MINING SCANNER ISSUE also takes a picture of your
   game screen, and shows it to you before anything is sent.
 - Reading your screen (MINING > AUTO-READ, off until you switch it on): this
   sends nothing. The app looks at the screen for mining scan and refinery
@@ -302,7 +311,7 @@ Apart from what is listed above (player names and friend codes, shared scan
 numbers, signed-in accounts with their player cards, ratings, places you add, Community Rep,
 waiting friend requests, who is in a party, looking-for-group groups,
 orgs, blocks and the counts), the party server saves nothing. It backs up what
-it saves at every restart and once a day, and keeps the newest 40 backups, so
+it saves at every restart and once a day, and keeps the newest 14 backups, so
 something deleted can stay in those for a while. The developer runs the party
 server, on a hosting company's computers (Railway). Game logs can hold other players' names; if you
 share screenshots or files from Spooner Systems, what's in them is yours to

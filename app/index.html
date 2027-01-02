@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="css/face.css">
 <link rel="stylesheet" href="css/orgplus.css">
 <script>
-// a panel in a frame of a combined window (group.html): what it asks of the app goes through that window
 if (/[?&]ingroup=1/.test(location.search) && parent !== window) try {
   const w = parent.spoonerBridge(window);
   if (w) Object.defineProperty(window, 'chrome', { value: { webview: w }, configurable: true, writable: true });

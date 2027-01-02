@@ -449,6 +449,9 @@ SIGN OUT EVERYWHERE|在所有裝置上登出
 TAP AGAIN TO SIGN OUT EVERYWHERE|再點一次即可在所有裝置上登出
 SIGNED OUT ON EVERY PC AND DEVICE|已在所有電腦和裝置上登出
 A TAB ON THE LEFT OF FLIGHT|FLIGHT 左側的標籤
+A TAB ON THE LEFT OF THESE PAGES|這些頁面左側的分頁
+SLIDES OUT ON THE PAGES YOU CHOOSE, NEVER OVER THE GAME|在你選擇的頁面上滑出，絕不覆蓋遊戲
+THE LANDING CAMERA IS ON THE LEFT SIDE|著陸攝影機在左側
 TAP IT AND THE LANDING CAMERA SLIDES OUT|點一下，著陸攝影機就會滑出
 COMES OUT WITH THE LANDING GEAR|隨起落架一起滑出
 OFF: ONLY WHEN YOU TAP ITS TAB|關閉：僅在點擊標籤時
@@ -1651,6 +1654,13 @@ ON YOUR MARKERS|已在你的標記中
 ADD TO MY MARKERS|加入我的標記
 EXACT SPOT NOT SHARED YET|尚未分享準確位置
 LOCATION NOT SHARED YET|尚未分享位置
+BEACON PARTY|信號隊伍
+CALLED THE BEACON|發出了信號
+COMING TO YOU|正在趕來
+ON YOUR WAY|你正在路上
+ON THEIR WAY|在路上
+THEIR LOCATION|對方位置
+NEEDS A RIDE|需要搭載
 WITH YOU NOW|已到你身邊
 WITH THEM NOW|已到現場
 JUMPING|躍遷中
@@ -2671,8 +2681,29 @@ Counts itself. Friends and org mates don't count.|自動計數。好友和組織
 ~SHARE MY COMPLETED CONTRACTS WITH {}|將我完成的合約數分享給 {}
 Only the total is sent, from when you turned it on. Whoever signs off promotions can see it. Turn it off any time.|只傳送總數，從你開啟時算起。負責確認晉升的人可以看到。隨時可以關閉。
 Off: contracts don't count for you until you turn it on. Only the total is sent, and whoever signs off promotions can see it.|已關閉：開啟之前，合約不會為你計數。只傳送總數，負責確認晉升的人可以看到。
+POSTED TO YOUR ORG'S DISCORD. NOBODY IN THE APP COULD TAKE IT|已發布到你組織的 DISCORD。應用程式內沒有人能接受
 SOMEONE SHARED A LOCATION|有人分享了位置
 YOUR DISCORD STAYS YOURS|你的 DISCORD 仍由你掌控
 THIS LINK CAN ONLY POST TO THAT ONE CHANNEL. IT CAN'T READ MESSAGES, SEE MEMBERS OR CHANGE YOUR SERVER. IT'S STORED SCRAMBLED, NEVER SHOWN TO ANYONE, AND USED ONLY FOR WHAT YOU TICK. DELETE THE WEBHOOK IN DISCORD AND IT STOPS STRAIGHT AWAY.|此連結只能在那一個頻道發文。它不能讀取訊息、查看成員或更改你的伺服器。連結加密儲存，絕不向任何人顯示，且只用於你勾選的內容。在 DISCORD 中刪除該 WEBHOOK，就會立即停止。
 THE DISCORD FEED IS NOT SWITCHED ON YET|DISCORD 推送尚未開啟
+EVERY WEEK|每週
+EVERY MONTH|每月
+REPEATS EVERY WEEK|每週重複
+REPEATS EVERY MONTH|每月重複
+SAME DATE EACH MONTH|每月同一日期
+SAVE JUST THIS ONE|僅儲存這一次
+SAVE THIS AND ALL LATER|儲存這一次及之後所有
+CANCEL JUST THIS ONE|僅取消這一次
+CANCEL THIS AND ALL LATER|取消這一次及之後所有
+SAME AS YOUR PC|與你的電腦一致
+ONE DASH ON BOTH SCREENS: WHAT YOU CHANGE ON ONE CHANGES ON THE OTHER · OFF: THIS DEVICE'S OWN DASH COMES BACK|兩個螢幕同一個面板：在一邊更改，另一邊也會改變 · 關閉：恢復此裝置自己的面板
+GO TO THE PAGE FOR WHAT YOU'RE DOING, ON THIS DEVICE ONLY · OFF: IT STAYS ON ITS TAB WHEN YOUR PC SWITCHES|跳到你正在做的事的頁面，僅此裝置 · 關：電腦切換時它留在自己的分頁
+AUTO SWITCH OFF: THE DEVICE STAYS ON ITS TAB WHEN YOUR PC SWITCHES BY ITSELF.|自動切換關：電腦自動切換時，裝置留在自己的分頁。
+SAME TAB TOO|分頁也相同
+CHANGE TABS ON ONE AND THE OTHER FOLLOWS · OFF: EACH SCREEN KEEPS ITS OWN TAB|在一邊切換分頁，另一邊會跟隨 · 關閉：每個螢幕保持自己的分頁
+CHANGED FROM ANOTHER DEVICE|由其他裝置更改
+PAGES YOU REARRANGED THERE TODAY · PUTS THEM BACK AS THEY WERE HERE|今天在那邊重新排列的頁面 · 恢復為這裡原來的樣子
+YOUR PAGE IS BACK AS IT WAS|頁面已恢復原樣
+IT CAN ALSO CHANGE YOUR TABS, PAGES AND LISTS HERE.|它還可以更改此處的分頁、頁面和清單。
+IS YOUR CHAT SHOWING IN THE GAME? IT DOESN'T WORK IN 3RD PERSON|遊戲中的聊天視窗顯示了嗎？第三人稱視角下無法使用
 `,FIRST={terms:"開始之前",screen:"螢幕",sign:"登入",alerts:"通知",lang:"語言",langAuto:"已依你的 Windows 語言選擇。可隨時在 設定 > 語言 變更。",langNote:"可隨時在 設定 > 語言 變更。",screenTitle:"要顯示在哪裡？",screenSub:"這是你在 Windows 中的螢幕排列。選一個螢幕，再選擇顯示方式。",yourScreens:"你的螢幕",identify:"識別 · 顯示各螢幕編號",suggestNote:"建議順序：2560 × 720 的 32:9 螢幕（Xeneon Edge），其次是非主螢幕的 32:9 螢幕。沒有 32:9 螢幕時，則使用浮動視窗。",howOn:"在螢幕 {n} 上的顯示方式",fill:"填滿螢幕",fillSub:"完整儀表板，填滿整個畫面。最適合放在遊戲旁的 32:9 觸控螢幕。COCKPIT LOCK 可防止滑鼠移入。",float:"浮動視窗",floatSub:"可移動、調整大小，也能釘選在遊戲上層的視窗。最適合只有一個螢幕，或該螢幕還有其他用途時使用。",mainWarn:"這是你的主螢幕。填滿會蓋住遊戲：請選擇浮動視窗或其他螢幕。",orientTitle:"水平或垂直",wide:"水平",upright:"垂直",orientNote:"垂直會讓 App 視窗變成直式：可放在大螢幕側邊，或填滿直立擺放的螢幕。可隨時在 設定 > 螢幕 變更。",signTitle:"登入以使用社交功能",signSub:"其他功能不登入也能用：步行、飛行、地面、MFD 與按鍵綁定。",friends:"好友",friendsSub:"查看誰在線上、人在哪裡，並新增好友。換到另一台電腦，好友名單也會跟著你。",party:"隊伍",partySub:"隊友的生命值、飛船與護盾。",lfg:"尋找隊伍",lfgSub:"尋找隊友，或發布自己的隊伍。",orgs:"組織",orgsSub:"在 ORG 分頁加入或建立組織。",signNote:"其他人會看到從遊戲讀取的 Star Citizen 名稱；Twitch 或 Discord 只會顯示為小圖示。登入會在瀏覽器中進行，因此 App 絕不會看到你的密碼。隊伍伺服器只保存你的 Twitch 或 Discord 使用者編號與名稱、好友代碼和好友名單。",signWith:"登入方式",linkNote:"之後兩個都登入，就會互相連結：共用一份好友名單、一個組織。",skip:"不登入直接使用",skipNote:"好友資料將只留在這台電腦。之後可在 設定 > 社交與帳號 登入，或關閉社交功能。",signedIn:"已登入 ✓",finishBrowser:"請在瀏覽器完成登入",opensBrowser:"將開啟瀏覽器",loading:"載入中…",alertsTitle:"在遊戲上層顯示通知",alertsSub:"邀請、好友申請與求救信標會在遊戲畫面上方跳出，提醒你到這裡回應。",overGame:"遊戲上層",on:"開",off:"關",size:"大小",small:"小",medium:"中",large:"大",test:"測試 · 立即在遊戲中顯示通知",alertsNote:"通知無法點擊，也絕不會搶走滑鼠或鍵盤。遊戲必須使用 Borderless 模式。可隨時在 設定 > 遊戲上層 變更。",looks:"顯示效果",sample:"<b>KESTREL</b> 邀請你加入隊伍 · 請在 Spooner 螢幕上回應",offNote:"遊戲上層不顯示任何內容。邀請仍會顯示在 App 中。",accept:"我同意",acceptNext:"我同意 · 下一步",showHere:"在此顯示",finish:"完成",next:"下一步",back:"上一步",stepOf:"步驟 {i} / {n}",changeScreen:"· 可隨時在 設定 > 螢幕 或從系統匣圖示變更",suggested:"建議",main:"主螢幕",scrTitle:"螢幕 {n}：{w} x {h}",scrMain:"，你的主螢幕",toastSwitch:"切換中 - App 將在你選擇的螢幕上重新啟動",toastWaitSign:"完成登入後，App 就會切換",toastTest:"主螢幕上方正在顯示測試通知",termsBody:["Spooner Systems 是非官方的玩家自製軟體：與 Cloud Imperium 或 Corsair 沒有任何關係，也未獲其認可或支援，因此請勿向 CIG 客服詢問本軟體的問題。Star Citizen、其飛船（包括模型）、名稱及所有其他遊戲內容均屬 Cloud Imperium 所有。","本軟體免費、絕不販售、按現狀提供，且為測試版：使用風險由你自行承擔，遵守 Star Citizen 本身的條款也是你的責任。只有在你按下相關按鈕時，它才會變更遊戲設定與按鍵綁定；只有在 Star Citizen 位於最前方且你點了按鈕時，它才會按下綁定的按鍵。遊戲改版可能使部分功能失效。它只會為了隊伍、好友、尋找隊伍、組織、你選擇傳送的回報以及檢查更新而傳送資料。如果你開啟「在其他裝置上使用」，你在自己網路中加入的裝置也能顯示儀表板，並在你允許後按下其中的按鈕。","完整條款，以及究竟有哪些資料會離開你的電腦，都寫在 App 資料夾的 LICENSE 檔案中。該檔案為英文，並以英文條款為準。本說明會保留在 設定 > 說明與更新 > 關於。"]};

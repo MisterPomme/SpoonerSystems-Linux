@@ -13,7 +13,7 @@ import*as e from"/lib/three/three.module.js";import{GLTFLoader as Ot}from"/lib/t
     vV = -mv.xyz;
     vec4 w = modelMatrix * vec4(position, 1.0);
     vY = w.y;
-    vS = (uShip * w).xyz;                                      // on the ship itself: the patches ride with it as it banks
+    vS = (uShip * w).xyz;
     gl_Position = projectionMatrix * mv;
   }`,Gt=`
   uniform vec3 uColor; uniform float uBase; uniform float uRim; uniform float uPow; uniform float uAlpha; uniform float uDmg;
@@ -35,8 +35,8 @@ import*as e from"/lib/three/three.module.js";import{GLTFLoader as Ot}from"/lib/t
       float n = 0.65 * vn(vS * 2.6 + 3.1) + 0.35 * vn(vS * 6.3 + 9.7);
       float th = 0.70 - uDmg * 1.1;
       float m = smoothstep(th, th + 0.05, n);
-      float edge = m * (1.0 - smoothstep(th + 0.05, th + 0.11, n));       // a brighter rim round each patch
-      float fl = 0.85 + 0.15 * sin(uTime * 3.0 + n * 25.0);              // a slow flicker
+      float edge = m * (1.0 - smoothstep(th + 0.05, th + 0.11, n));
+      float fl = 0.85 + 0.15 * sin(uTime * 3.0 + n * 25.0);
       vec3 red = vec3(1.0, 0.16, 0.22);
       col = mix(col, red * (0.55 + rim * 1.6 + edge * 1.4) * p * fl, m * 0.9);
       a = max(a, m * (0.32 + rim * 0.6 + edge * 0.5) * uAlpha * p);
@@ -91,30 +91,30 @@ import*as e from"/lib/three/three.module.js";import{GLTFLoader as Ot}from"/lib/t
     float up = vUv.y;                                          // 0 at the floor, 1 at the top
     float side = min(vUv.x, 1.0 - vUv.x);
     float fadeUp = pow(1.0 - up, 1.6);
-    float foot = 1.0 - smoothstep(0.0, 0.05, up);               // a line where it meets the floor
-    float ends = (1.0 - smoothstep(0.0, 0.012, side)) * fadeUp; // its two upright edges, fading up
-    float soften = smoothstep(0.0, 0.004, side);                // no hard corner at the very end
+    float foot = 1.0 - smoothstep(0.0, 0.05, up);
+    float ends = (1.0 - smoothstep(0.0, 0.012, side)) * fadeUp;
+    float soften = smoothstep(0.0, 0.004, side);
     float a = (0.075 * fadeUp + foot * 0.30 + ends * 0.24) * (0.35 + 0.65 * uLevel);
-    // below full: the pane stands only as tall as the shield left (18 Dec: no faded part
-    // for what's lost), brighter, with a line across its top
+
+
     float fill = 1.0 - smoothstep(uLevel - 0.012, uLevel + 0.012, up);
     float line = exp(-pow((up - uLevel) * 45.0, 2.0)) * step(0.004, uLevel);
     a += uDown * (0.16 * (0.6 + 0.4 * fadeUp) + 0.55 * line + 0.25 * foot + 0.2 * ends);
     a *= mix(1.0, fill + line * 0.6, uDown);
-    a *= soften * uOn * step(0.01, uLevel);                     // a face that is down is gone (30 Dec); the hit below still flashes
-    // a hit: the face flashes, and a ring spreads out from where it struck
+    a *= soften * uOn * step(0.01, uLevel);
+
     float dx = (vUv.x - uImpact) * 2.4, dy = (vUv.y - 0.25) * 0.9;
     float d = sqrt(dx * dx + dy * dy);
     float ring = exp(-pow((d - uRip * 1.7) * 5.5, 2.0)) * (1.0 - uRip);
-    float flash = uHit * (0.9 * fadeUp + 2.4 * ring + 1.2 * foot + 0.8 * ends);   // bright enough to catch the eye on the Edge
+    float flash = uHit * (0.9 * fadeUp + 2.4 * ring + 1.2 * foot + 0.8 * ends);
     a += flash * soften * uOn;
     gl_FragColor = vec4(mix(uColor, uHitCol, clamp(uHit * 1.5, 0.0, 1.0)), a);
   }`,L=new Map,pt=new e.Color(14677759),Kt=new e.Color(16757575),xt=new e.Color(16731231),At=new e.Color(12580095),$t=new e.Color(16726862),G={value:0},Ct={value:0};let J=null;const kt=1.25,St=.42,vt=30,it=1.06;function Xt(){if(!J){const d=Math.PI/2-.32;J=new e.CylinderGeometry(kt,kt,St,40,1,!0,Math.PI-d/2,d),J.translate(0,St/2,0),J.userData.shared=!0}return J}function Qt(){return new e.ShaderMaterial({uniforms:{uLevel:{value:1},uOn:Ct,uColor:{value:pt.clone()},uDown:{value:0},uHit:{value:0},uRip:{value:1},uHitCol:{value:pt.clone()},uImpact:{value:.5}},vertexShader:Nt,fragmentShader:jt,transparent:!0,depthWrite:!1,side:e.DoubleSide})}const Zt=3,Jt=`
   attribute vec4 aDir; attribute float aSize; uniform float uT; uniform float uPx; varying float vA; varying float vHot;
   void main() {
     float life = aDir.w, k = clamp(uT / life, 0.0, 1.0);
-    float travel = (1.0 - exp(-3.2 * uT)) / 3.2;                     // fast out, slowing (drag)
-    vec3 p = aDir.xyz * travel; p.y -= 0.22 * uT * uT;                 // and a little fall
+    float travel = (1.0 - exp(-3.2 * uT)) / 3.2;
+    vec3 p = aDir.xyz * travel; p.y -= 0.22 * uT * uT;
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     vA = (1.0 - k) * (1.0 - k); vHot = 1.0 - smoothstep(0.0, 0.45, k);
     gl_PointSize = uPx * aSize * (1.0 - 0.6 * k) * (300.0 / -mv.z);

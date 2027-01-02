@@ -29,7 +29,7 @@ const r={name:"OutputShader",uniforms:{tDiffuse:{value:null},toneMappingExposure
 
 			gl_FragColor = texture2D( tDiffuse, vUv );
 
-			// tone mapping
+
 
 			#ifdef LINEAR_TONE_MAPPING
 
@@ -53,7 +53,7 @@ const r={name:"OutputShader",uniforms:{tDiffuse:{value:null},toneMappingExposure
 
 			#endif
 
-			// color space
+
 
 			#ifdef SRGB_TRANSFER
 

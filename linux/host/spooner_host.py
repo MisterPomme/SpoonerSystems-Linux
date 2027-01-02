@@ -20,6 +20,7 @@ import glob
 import json
 import os
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -85,6 +86,7 @@ from gi.repository import WebKit2  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gamelink  # noqa: E402  (keys and the in-front check without X11)
 import mining  # noqa: E402  (the mining OCR scanner, same folder)
+import screenshare  # noqa: E402  (the game's picture, for a native Wayland game)
 if LAYER:
     import overlay  # noqa: E402  (the game overlay, a layer-shell surface; Wayland only)
 
@@ -256,14 +258,6 @@ def x_game_in_front():
                 except OSError:
                     pass
     return None
-
-
-def game_window():
-    # the X window id of the game when it is the window in front, else None
-    # (the scanner grabs it with ImageMagick's import; XWayland, so it works)
-    if x_game_in_front() is None:
-        return None
-    return xdotool("getactivewindow") or None
 
 
 # openurl: the sign-in pages (Twitch, Discord), the party server and the
@@ -494,8 +488,11 @@ class Host:
         self._say(json.dumps(caps))
 
     def _wire_mining(self):
-        m = self.mine = mining.MiningScanner(game_window,
-                                             log=lambda s: print("[mining] " + s, file=sys.stderr))
+        log = lambda s: print("[mining] " + s, file=sys.stderr, flush=True)  # noqa: E731
+        self.share = screenshare.ScreenShare(os.path.join(DATA, "scan-share.json"), log, self._share_lost,
+                                             lambda on: FRONT is not None and FRONT.asking(on))
+        self._xgame, self._xgame_at = None, 0.0
+        m = self.mine = mining.MiningScanner(lambda: game_in_front() is not None, self._grab_game, log=log)
         m.on_scan = lambda v, rock: self._say(json.dumps(
             {"type": "scan", "rs": v, **({"rock": True} if rock else {})}))
         m.on_rock = lambda k: self._say(json.dumps(
@@ -512,7 +509,28 @@ class Host:
                         for o in look["orders"]]}))
         m.Enabled = bool(self.cfg.get("scan", False))  # as the C#: cfg.scan
         m.start()
+        if m.Enabled and os.environ.get("WAYLAND_DISPLAY"):
+            if self.share.known():
+                self.share.open()
+            elif not find_game_window():
+                self._share_lost()  # no question over the game at start: AUTO-READ asks it
         self._scanner_state()
+
+    def _share_lost(self):
+        # no picture of the game will come: AUTO-READ must not say it is on
+        self.mine.Enabled = self.cfg["scan"] = False
+        self._save_cfg()
+        self._scanner_state()
+
+    def _grab_game(self):
+        # (picture, why not), on the scanner's thread. An X11 game is grabbed by its
+        # window; a native Wayland one comes from the desktop's screen sharing
+        if time.monotonic() - self._xgame_at > 10:
+            self._xgame, self._xgame_at = find_game_window(), time.monotonic()
+        if self._xgame:
+            im = mining.grab_window(self._xgame)
+            return im, "the window grab failed"
+        return self.share.frame(), self.share.Why
 
     def on_message(self, _ucm, value):
         v = value.get_js_value() if hasattr(value, "get_js_value") else value
@@ -549,9 +567,16 @@ class Host:
             # the page says you're scanning (MINING tab) / at a refinery
             self.mine.Wanted = bool(msg.get("on"))
             self.mine.RefWanted = bool(msg.get("refinery"))
+            self.mine.PinHue = mining.hue_of(msg.get("pin"))
         elif t == "scan-set":
             # MINING > AUTO-READ, from the main window or MINING in its own
-            self.mine.Enabled = bool(msg.get("on"))
+            on = self.mine.Enabled = bool(msg.get("on"))
+            self.cfg["scan"] = on
+            self._save_cfg()
+            if on and os.environ.get("WAYLAND_DISPLAY"):
+                self.share.open()
+            elif not on:
+                self.share.close()
             self._scanner_state()
         elif t == "overlay" and self.overlay is not None:
             self.overlay.show_note(msg)
@@ -682,6 +707,8 @@ class Host:
     def quit(self):
         if FRONT is not None:
             FRONT.close()
+        if getattr(self, "share", None) is not None:
+            self.share.close()
         self.stop_service()
         Gtk.main_quit()
 
@@ -809,6 +836,8 @@ class Host:
 
     def run(self):
         self.build()
+        # stopped from outside (systemctl, a logout): the same tidy end as Ctrl+Q
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, self.quit)
         Gtk.main()
 
 

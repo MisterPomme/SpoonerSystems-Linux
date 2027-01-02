@@ -449,6 +449,9 @@ SIGN OUT EVERYWHERE|すべての端末でサインアウト
 TAP AGAIN TO SIGN OUT EVERYWHERE|もう一度タップですべての端末からサインアウト
 SIGNED OUT ON EVERY PC AND DEVICE|すべてのPCと端末でサインアウトしました
 A TAB ON THE LEFT OF FLIGHT|FLIGHT の左端にタブ
+A TAB ON THE LEFT OF THESE PAGES|これらのページの左側のタブ
+SLIDES OUT ON THE PAGES YOU CHOOSE, NEVER OVER THE GAME|選んだページでスライド表示、ゲームの上には出ません
+THE LANDING CAMERA IS ON THE LEFT SIDE|着陸カメラは左側にあります
 TAP IT AND THE LANDING CAMERA SLIDES OUT|タップすると着陸カメラが出てきます
 COMES OUT WITH THE LANDING GEAR|着陸装置と一緒に出る
 OFF: ONLY WHEN YOU TAP ITS TAB|オフ：タブをタップしたときだけ
@@ -1651,6 +1654,13 @@ ON YOUR MARKERS|マーカーに追加済み
 ADD TO MY MARKERS|マーカーに追加
 EXACT SPOT NOT SHARED YET|正確な位置はまだ共有されていません
 LOCATION NOT SHARED YET|位置はまだ共有されていません
+BEACON PARTY|ビーコンパーティー
+CALLED THE BEACON|ビーコンを発信
+COMING TO YOU|こちらに向かっています
+ON YOUR WAY|向かっている途中です
+ON THEIR WAY|移動中
+THEIR LOCATION|相手の位置
+NEEDS A RIDE|送迎が必要
 WITH YOU NOW|到着しました
 WITH THEM NOW|現地に到着
 JUMPING|ジャンプ中
@@ -2671,8 +2681,29 @@ Counts itself. Friends and org mates don't count.|自動集計です。フレン
 ~SHARE MY COMPLETED CONTRACTS WITH {}|完了した契約数を{}と共有
 Only the total is sent, from when you turned it on. Whoever signs off promotions can see it. Turn it off any time.|オンにした後の合計だけが送信されます。昇格を承認する人が見られます。いつでもオフにできます。
 Off: contracts don't count for you until you turn it on. Only the total is sent, and whoever signs off promotions can see it.|オフ：オンにするまで、契約はあなたの分として数えられません。送信されるのは合計だけで、昇格を承認する人が見られます。
+POSTED TO YOUR ORG'S DISCORD. NOBODY IN THE APP COULD TAKE IT|組織のDISCORDに投稿しました。アプリで受けられる人はいませんでした
 SOMEONE SHARED A LOCATION|誰かが場所を共有
 YOUR DISCORD STAYS YOURS|DISCORDはあなたのもののまま
 THIS LINK CAN ONLY POST TO THAT ONE CHANNEL. IT CAN'T READ MESSAGES, SEE MEMBERS OR CHANGE YOUR SERVER. IT'S STORED SCRAMBLED, NEVER SHOWN TO ANYONE, AND USED ONLY FOR WHAT YOU TICK. DELETE THE WEBHOOK IN DISCORD AND IT STOPS STRAIGHT AWAY.|このリンクでできるのは、そのチャンネルへの投稿だけです。メッセージを読むことも、メンバーを見ることも、サーバーを変更することもできません。リンクは暗号化して保存され、誰にも表示されず、チェックした項目にだけ使われます。DISCORDでウェブフックを削除すれば、すぐに止まります。
 THE DISCORD FEED IS NOT SWITCHED ON YET|DISCORDフィードはまだ有効になっていません
+EVERY WEEK|毎週
+EVERY MONTH|毎月
+REPEATS EVERY WEEK|毎週繰り返し
+REPEATS EVERY MONTH|毎月繰り返し
+SAME DATE EACH MONTH|毎月同じ日付
+SAVE JUST THIS ONE|この回だけ保存
+SAVE THIS AND ALL LATER|この回以降すべて保存
+CANCEL JUST THIS ONE|この回だけ中止
+CANCEL THIS AND ALL LATER|この回以降すべて中止
+SAME AS YOUR PC|PCと同じにする
+ONE DASH ON BOTH SCREENS: WHAT YOU CHANGE ON ONE CHANGES ON THE OTHER · OFF: THIS DEVICE'S OWN DASH COMES BACK|2つの画面で1つのダッシュボード：片方で変えるともう片方も変わります · オフ：このデバイス独自の表示に戻ります
+GO TO THE PAGE FOR WHAT YOU'RE DOING, ON THIS DEVICE ONLY · OFF: IT STAYS ON ITS TAB WHEN YOUR PC SWITCHES|今していることのページへ移動（この端末だけ） · オフ：PCが切り替わってもタブはそのまま
+AUTO SWITCH OFF: THE DEVICE STAYS ON ITS TAB WHEN YOUR PC SWITCHES BY ITSELF.|自動切替オフ：PCが自動で切り替わっても、端末のタブはそのままです。
+SAME TAB TOO|タブも同じにする
+CHANGE TABS ON ONE AND THE OTHER FOLLOWS · OFF: EACH SCREEN KEEPS ITS OWN TAB|片方でタブを変えるともう片方も切り替わります · オフ：画面ごとに別のタブ
+CHANGED FROM ANOTHER DEVICE|別のデバイスから変更
+PAGES YOU REARRANGED THERE TODAY · PUTS THEM BACK AS THEY WERE HERE|今日そのデバイスで並べ替えたページ · ここでの元の状態に戻します
+YOUR PAGE IS BACK AS IT WAS|ページを元に戻しました
+IT CAN ALSO CHANGE YOUR TABS, PAGES AND LISTS HERE.|ここのタブ、ページ、リストも変更できます。
+IS YOUR CHAT SHOWING IN THE GAME? IT DOESN'T WORK IN 3RD PERSON|ゲーム内でチャットが表示されていますか？三人称視点では使えません
 `,FIRST={terms:"はじめる前に",screen:"画面",sign:"サインイン",alerts:"通知",lang:"言語",langAuto:"Windowsの言語に合わせて選択しました。設定 > 言語でいつでも変更できます。",langNote:"設定 > 言語でいつでも変更できます。",screenTitle:"どこに表示しますか？",screenSub:"Windowsでの配置どおりの画面です。画面を選び、次に表示方法を選んでください。",yourScreens:"あなたの画面",identify:"識別 · 各画面の番号を表示",suggestNote:"おすすめ：2560 × 720の32:9画面（Xeneon Edge）、次にメインではない32:9画面。32:9画面がない場合はフローティングウィンドウです。",howOn:"画面{n}での表示方法",fill:"画面全体に表示",fillSub:"ダッシュボードを画面いっぱいに表示します。ゲームの横に置いた32:9タッチスクリーンに最適です。コックピットロックでマウスが入らないようにできます。",float:"フローティングウィンドウ",floatSub:"移動やサイズ変更ができ、ゲームの上に固定もできるウィンドウです。画面が1つの場合や、他の用途にも使う画面に最適です。",mainWarn:"これはメイン画面です。全体に表示するとゲームが隠れます：「フローティングウィンドウ」か別の画面を選んでください。",orientTitle:"横か縦か",wide:"横",upright:"縦",orientNote:"「縦」はアプリのウィンドウを縦長にします。大きな画面の端に置いたり、縦置きの画面全体に表示したりできます。設定 > 画面でいつでも変更できます。",signTitle:"ソーシャル機能にサインイン",signSub:"徒歩、フライト、地上車両、MFD、キーバインドなど、ほかの機能はサインインなしで使えます。",friends:"フレンド",friendsSub:"誰がどこにいるかを確認し、フレンドを追加できます。リストは別のPCにも引き継がれます。",party:"パーティー",partySub:"クルーの体力、船、シールド。",lfg:"パーティー募集",lfgSub:"クルーを探すか、自分のグループを募集できます。",orgs:"組織",orgsSub:"組織タブで参加または設立できます。",signNote:"他の人に見えるのは、ゲームから読み取ったStar Citizenの名前です。TwitchやDiscordは小さなマークで表示されるだけです。サインインはブラウザーで開くため、アプリがパスワードを見ることはありません。パーティーサーバーが保存するのは、TwitchまたはDiscordのユーザー番号と名前、フレンドコード、フレンドリストだけです。",signWith:"サインイン方法",linkNote:"後で両方使うと連携され、フレンドリストと組織が1つにまとまります。",skip:"サインインせずに使う",skipNote:"その場合、フレンドはこのPCにのみ保存されます。後でサインインしたり、ソーシャル機能をオフにしたりするには、設定 > ソーシャルとアカウントを開いてください。",signedIn:"サインイン済み ✓",finishBrowser:"ブラウザーで完了してください",opensBrowser:"ブラウザーが開きます",loading:"読み込み中…",alertsTitle:"ゲーム上の通知",alertsSub:"招待、フレンド申請、救難ビーコンがゲーム画面の上部に表示されるので、ここで応答すべきときがわかります。",overGame:"ゲーム上に表示",on:"オン",off:"オフ",size:"サイズ",small:"小",medium:"中",large:"大",test:"テスト · 今すぐゲーム内に表示",alertsNote:"通知はクリックできず、マウスやキーボードの操作を奪うこともありません。ゲームをBorderlessにする必要があります。設定 > ゲームオーバーレイでいつでも変更できます。",looks:"表示例",sample:"<b>KESTREL</b>からパーティーに招待されました · Spoonerの画面で応答してください",offNote:"ゲーム上には何も表示しません。招待はアプリ内に表示されます。",accept:"同意する",acceptNext:"同意する · 次へ",showHere:"ここに表示",finish:"完了",next:"次へ",back:"戻る",stepOf:"ステップ {i} / {n}",changeScreen:"· 設定 > 画面、またはトレイアイコンからいつでも変更できます",suggested:"おすすめ",main:"メイン",scrTitle:"画面{n}：{w} x {h}",scrMain:"、メイン画面",toastSwitch:"切り替え中 - 選んだ画面でアプリが再起動します",toastWaitSign:"サインインが完了するとアプリが切り替わります",toastTest:"メイン画面の上部にテスト通知を表示しています",termsBody:["Spooner Systemsは非公式のファンメイドアプリです。Cloud ImperiumやCorsairとの提携はなく、承認やサポートも受けていません。このアプリについてCIGサポートに問い合わせないでください。Star Citizen、その船（モデルを含む）、名称、その他すべてのゲームコンテンツはCloud Imperiumに帰属します。","無料で、販売されることはありません。現状のまま提供されるベータ版です。ご利用は自己責任となり、Star Citizenの利用規約を守ることもご自身の責任です。ゲームの設定とキーバインドを変更するのは、そのためのボタンを押したときだけです。キーバインドを押すのは、Star Citizenが最前面にある状態でボタンをタップしたときだけです。ゲームのパッチによって一部が動かなくなることがあります。データを送信するのは、パーティー、フレンド、パーティー募集、組織、自分で送信を選んだレポート、更新の確認のためだけです。「別のデバイスで使う」をオンにすると、自分のネットワークで追加したデバイスにもダッシュボードを表示でき、許可すればそのボタンも押せます。","規約の全文と、PCから送信される内容の詳細は、アプリフォルダーのLICENSEファイルにあります。ファイルは英語で、英語版の規約が適用されます。この案内は、設定 > ヘルプと更新 > このアプリについてでいつでも確認できます。"]};

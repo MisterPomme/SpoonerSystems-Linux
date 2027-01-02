@@ -1,55 +1,12 @@
-// Spooner Systems - the dashboard as a Windows app, for the Xeneon Edge.
+// Spooner Systems: the Windows app. This is the source bin\SpoonerSystems.exe is built from.
 //
-// A borderless window that fills the 32:9 screen and shows the dashboard
-// (app\ - the same screen as before) through WebView2, the web engine built
-// into Windows 11. No browser: no tabs, no address bar, no sign-in, no sync,
-// no extensions. Its own data folder in %LOCALAPPDATA%\SpoonerSystems\app.
-//
-// It never takes the keyboard from Star Citizen. The window cannot be
-// activated (WS_EX_NOACTIVATE, WM_MOUSEACTIVATE / WM_POINTERACTIVATE answered
-// "no"), and - the part that matters - the web engine does not get a window
-// of its own on top: it draws into this one through DirectComposition, and
-// this window hands it every mouse move, click, wheel and touch. A first
-// version used the ordinary WebView2 control; its child window belongs to the
-// engine's process, and clicking it took focus away from the program in front
-// (tested 27 Nov with a stand-in window). It is left out of Alt+Tab. By default screen capture cannot see it either (OBS shows nothing
-// there), because it can show where you are; the tray menu turns that off.
-//
-// It starts the dashboard service (server\dash_server.py) if nothing is
-// answering on 127.0.0.1:7820, keeps it going, and stops it again on Quit
-// (see "the service: starting it, and keeping it going").
-//
-// Cockpit lock: while the page is locked, the cursor is fenced off the
-// dashboard's screen (ClipCursor to the other screens), so the mouse cannot
-// drift onto it from the game. Only when nothing else is holding the cursor:
-// a game that confines the cursor itself is left alone, and the fence comes
-// back when it lets go. Touch still reaches the screen.
-//
-// Keybind buttons: a tap on a dash button can
-// press that action's keybind, the way a Stream Deck Hotkey or Game Glass
-// does. Guard rails: only the actions in Keys.Allowed; only when Star
-// Citizen is the window in front (so nothing ever types into anything else);
-// one key press per tap, never a sequence; at most one every 120 ms; every
-// press is written to data\app.log. The page says which keys (your binds,
-// from the service); this checks them.
-// One exception, in the map beta: SEND LOCATION on the MAP
-// opens the game's chat, types /showlocation and sends it. Always that one command, once per tap, at most every 3 s.
-//
-// Window mode (data\window.json "mode": "window", 28 Nov, for testers without
-// an Edge): a floating window instead of a whole screen. Resize from any edge,
-// between 16:9 and 32:9 and from 960 x 540 to 2560 x 1080; move it by dragging
-// an empty part of the dash's top bar; pin keeps it on top; the cockpit lock
-// also stops it being moved or resized. No cursor fence in this mode. Its place
-// and size are remembered. "port" and "name" let a second copy run beside this
-// one (its own service, settings and web engine data).
-//
-// Tray icon: cockpit lock, which screen, hide from capture, reload, quit.
-// Build (the C# compiler that ships with Windows, C# 5), from the app folder:
+// Build it yourself (the C# compiler that comes with Windows, C# 5), from the app folder:
 //   %WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe /target:winexe /platform:x64 /optimize+
 //     /reference:System.Web.Extensions.dll /reference:System.IO.Compression.dll /reference:bin\Microsoft.Web.WebView2.Core.dll
 //     /reference:System.Runtime.dll /reference:System.Runtime.WindowsRuntime.dll
 //     /reference:%WINDIR%\System32\WinMetadata\Windows.{Foundation,Media,Graphics,Storage,Globalization,Security}.winmd
 //     /out:bin\SpoonerSystems.exe src\SpoonerSystems.cs
+
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -98,9 +55,6 @@ static class Native
     [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h, uint how);
     [StructLayout(LayoutKind.Sequential)] public struct LASTINPUTINFO { public uint cbSize, dwTime; }
     [DllImport("user32.dll")] public static extern bool GetLastInputInfo(ref LASTINPUTINFO i);
-    // A REAL TAP ON THE APP, JUST NOW (28 Dec, a member's code review): you touched the mouse, keyboard or screen in the last few seconds, and the
-    // pointer is on one of this app's own windows (or one of them is in front). A page cannot fake either. What only ever follows a tap - a
-    // picture of the game for a report, a copy to the clipboard - asks this first, so a page that had been tampered with cannot do them unseen.
     public static bool RealTap()
     {
         try
@@ -111,7 +65,7 @@ static class Native
             POINT c; if (GetCursorPos(out c)) { IntPtr top = GetAncestor(WindowFromPoint(c), 2); if (top != IntPtr.Zero) { GetWindowThreadProcessId(top, out pid); if (pid == me) return true; } }
             IntPtr fg = GetForegroundWindow(); if (fg != IntPtr.Zero) { GetWindowThreadProcessId(fg, out pid); if (pid == me) return true; }
         }
-        catch { return true; }      // Windows would not say: as before
+        catch { return true; }
         return false;
     }
     [DllImport("user32.dll")] public static extern IntPtr GetTopWindow(IntPtr parent);
@@ -126,7 +80,6 @@ static class Native
     [DllImport("dcomp.dll")] public static extern int DCompositionCreateDevice2(IntPtr renderingDevice, [In] ref Guid iid,
         [MarshalAs(UnmanagedType.IUnknown)] out object device);
 
-    // the game overlay (1 Dec): one see-through bitmap, drawn by this app
     [DllImport("user32.dll", SetLastError = true)] public static extern bool UpdateLayeredWindow(IntPtr hwnd, IntPtr hdcDst, ref POINT pptDst, ref SIZE psize, IntPtr hdcSrc, ref POINT pprSrc, int crKey, ref BLENDFUNCTION pblend, int dwFlags);
     [DllImport("user32.dll")] public static extern IntPtr GetDC(IntPtr h);
     [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr h, IntPtr dc);
@@ -166,7 +119,6 @@ static class Native
 
 static class Keys
 {
-    // the only actions the dash may press
     public static readonly HashSet<string> Allowed = new HashSet<string> {
         "v_power_toggle", "v_power_toggle_thrusters", "v_power_toggle_shields", "v_power_toggle_weapons",
         "v_engineering_assignment_weapons_increase", "v_engineering_assignment_weapons_decrease",
@@ -176,7 +128,6 @@ static class Keys
         "v_toggle_landing_system", "v_vtol_toggle", "v_ifcs_vector_decoupling_toggle", "v_lights", "v_flightready",
         "v_weapon_countermeasure_decoy_launch", "v_weapon_countermeasure_noise_launch" };
 
-    // Star Citizen's key names -> keyboard scan codes (set 1). 0x100 = extended key.
     static readonly Dictionary<string, int> Scan = Build();
     static Dictionary<string, int> Build()
     {
@@ -204,14 +155,11 @@ static class Keys
     }
 
     static readonly object gate = new object();
-    // A stopwatch, not Environment.TickCount: that goes negative once Windows has been up for
-    // ~25 days, and "now - 0 < 120" then refused every press as "too quick".
     static readonly Stopwatch clock = Stopwatch.StartNew();
     static long lastPress = -10000;
     public const int PRESSED = 0, TOO_QUICK = 1, BLOCKED = 2;
     public static int lastError;
 
-    // "lalt+f5" -> scan codes, modifiers first. null if anything is unknown.
     public static List<int> Parse(string keys)
     {
         if (string.IsNullOrEmpty(keys)) return null;
@@ -225,12 +173,10 @@ static class Keys
         return list.Count >= 1 && list.Count <= 3 ? list : null;
     }
 
-    // which game is in front: "LIVE", "PTU" ... or null if it is not Star Citizen
-    // (whyNot then says what is in front, for the log)
     public static string whyNot = "";
-    public static bool guessed;                    // the build is a guess: the window was known, the program could not be read
-    public static IntPtr lastGame = IntPtr.Zero;   // Star Citizen's window, the last time it was in front
-    public static Action<string> Say;              // the app log
+    public static bool guessed;
+    public static IntPtr lastGame = IntPtr.Zero;
+    public static Action<string> Say;
     static string lastBuild;
     static bool saidGuess;
     public static string GameInFront()
@@ -240,7 +186,7 @@ static class Keys
         if (h == IntPtr.Zero) { whyNot = "no window is in front"; return null; }
         uint pid;
         Native.GetWindowThreadProcessId(h, out pid);
-        IntPtr ph = Native.OpenProcess(0x1000, false, pid);          // PROCESS_QUERY_LIMITED_INFORMATION
+        IntPtr ph = Native.OpenProcess(0x1000, false, pid);
         int err = ph == IntPtr.Zero ? Marshal.GetLastWin32Error() : 0;
         if (ph != IntPtr.Zero)
         {
@@ -253,7 +199,6 @@ static class Keys
                     string path = sb.ToString();
                     if (!string.Equals(Path.GetFileName(path), "StarCitizen.exe", StringComparison.OrdinalIgnoreCase))
                     { whyNot = "the window in front is " + Path.GetFileName(path); return null; }
-                    // ...\StarCitizen\LIVE\Bin64\StarCitizen.exe -> LIVE
                     string bin = Path.GetDirectoryName(path);
                     lastBuild = Path.GetFileName(Path.GetDirectoryName(bin)).ToUpperInvariant();
                     lastGame = h;
@@ -263,9 +208,6 @@ static class Keys
             }
             finally { Native.CloseHandle(ph); }
         }
-        // Windows would not say which program it is.
-        // Know Star Citizen by its window instead: its window class, or its exact title. A browser
-        // tab about the game is never just "Star Citizen", so nothing else can pass for it.
         var t = new System.Text.StringBuilder(256); Native.GetWindowText(h, t, t.Capacity);
         var c = new System.Text.StringBuilder(256); Native.GetClassName(h, c, c.Capacity);
         string title = t.ToString().Trim(), cls = c.ToString();
@@ -285,8 +227,6 @@ static class Keys
         return null;
     }
 
-    // Press and release, with modifiers held around the key. Blocks for holdMs.
-    // PRESSED, TOO_QUICK (another press under 120 ms ago) or BLOCKED (Windows refused it).
     public static int Press(List<int> codes, int holdMs)
     {
         lock (gate)
@@ -299,14 +239,12 @@ static class Keys
             foreach (int sc in codes) down.Add(Key(sc, false));
             for (int i = codes.Count - 1; i >= 0; i--) up.Add(Key(codes[i], true));
             int size = Marshal.SizeOf(typeof(Native.INPUT));
-            // modifiers a moment before the key, as a hand would
             for (int i = 0; i < down.Count; i++)
             {
                 if (Native.SendInput(1, new[] { down[i] }, size) != 1)
                 {
-                    // Windows said no: usually Star Citizen runs as administrator and this doesn't
                     lastError = Marshal.GetLastWin32Error();
-                    for (int j = i - 1; j >= 0; j--) Native.SendInput(1, new[] { Key(codes[j], true) }, size);   // let go of what went down
+                    for (int j = i - 1; j >= 0; j--) Native.SendInput(1, new[] { Key(codes[j], true) }, size);
                     return BLOCKED;
                 }
                 if (i < down.Count - 1) Thread.Sleep(25);
@@ -321,8 +259,6 @@ static class Keys
         }
     }
 
-    // ENTER, "/showlocation", ENTER. Pasted (CTRL+V, already on the clipboard; /showlocation puts the coordinates there next), or
-    // one key at a time with "keys" in data\send-location.txt. The game took no notice of letters sent as text (22 Dec).
     static long lastLocate = -10000;
     static bool Tap(int sc)
     {
@@ -354,15 +290,13 @@ static class Keys
     static Native.INPUT Key(int sc, bool release)
     {
         var inp = new Native.INPUT();
-        inp.type = 1;                                                  // INPUT_KEYBOARD
+        inp.type = 1;
         inp.u.ki.wScan = (ushort)(sc & 0xFF);
-        inp.u.ki.dwFlags = 0x0008 | (release ? 0x0002u : 0) | ((sc & 0x100) != 0 ? 0x0001u : 0);   // SCANCODE, KEYUP, EXTENDED
+        inp.u.ki.dwFlags = 0x0008 | (release ? 0x0002u : 0) | ((sc & 0x100) != 0 ? 0x0001u : 0);
         return inp;
     }
 }
 
-// DirectComposition, just the parts needed to give the web engine a surface
-// in this window. Interface IDs checked against dcomp.dll itself (27 Nov).
 [ComImport, Guid("C37EA93A-E7AA-450D-B16F-9746CB0407F3"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IDCompositionDevice
 {
@@ -379,17 +313,6 @@ interface IDCompositionTarget
     void SetRoot([MarshalAs(UnmanagedType.IUnknown)] object visual);
 }
 
-// ------------------------------------------------------------ the game overlay
-// Invites, friend requests and beacons over the game, so you know to answer in the app: a
-// see-through banner at the top of the screen Star Citizen is on, only while the game is the
-// window in front. Clicks go straight through it and it never takes focus, so the game keeps
-// the mouse and keyboard. It's a window of this app's own - nothing touches the game - so it
-// shows over Borderless or Windowed, never exclusive Fullscreen (there it says so, once).
-// It mirrors the app's own pop-up: the page says when one shows and when it goes.
-// Hidden from OBS and screenshots (friends' names stay off stream). On unless switched off: the
-// first-start agreement asks, and tray > Game overlay changes it.
-// SPOONER_OVERLAY_TEST=1 shows it over any window, with a sample (for testing without the game).
-// IDENTIFY: a screen's number in its middle for a few seconds; never takes the focus
 sealed class ScreenNumber : Form
 {
     public ScreenNumber(int n, Screen s)
@@ -406,30 +329,29 @@ sealed class ScreenNumber : Form
         t.Start();
     }
     protected override bool ShowWithoutActivation { get { return true; } }
-    protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x80; return p; } }   // WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW
+    protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x80; return p; } }
 }
 
 sealed class GameOverlay : Form
 {
     public static readonly bool AnyWindow = Environment.GetEnvironmentVariable("SPOONER_OVERLAY_TEST") == "1";
-    public float BannerScale = 1f;                        // Settings > ON-SCREEN NOTIFICATIONS: small 0.8, medium 1, large 1.3
-    bool testing;                                   // TEST in Settings: a sample over whatever is in front, for 6 s
+    public float BannerScale = 1f;
+    bool testing;
     public void Test()
     {
         info = false; id = "test"; kind = "invite"; title = "PARTY INVITE"; name = "CitizenSpooner"; what = "invites you to their party"; place = "";
         start = DateTime.Now; until = start.AddSeconds(6); testing = true; Forget();
     }
     public void Rescale(float f) { BannerScale = f; Forget(); }
-    // where the banner is on screen while it shows (the mining scan alert goes under it)
     public Rectangle BannerRect { get { return Visible && face != null && alpha > 0f ? new Rectangle(at, face.Size) : Rectangle.Empty; } }
     public bool On = true;
     string id = "", kind = "", title = "", name = "", what = "", place = "";
-    bool info;                                      // nothing to answer: a refinery order is done (15 Dec)
+    bool info;
     DateTime start, until;
     float alpha, drawnAlpha = -1f;
     int drawnStep = -1, lastTop, gameSeen = int.MinValue;
     Rectangle drawnScreen = Rectangle.Empty;
-    Bitmap face;                                   // the banner as last drawn; only redrawn when it changes
+    Bitmap face;
     Point at;
     readonly System.Windows.Forms.Timer tick = new System.Windows.Forms.Timer { Interval = 50 };
     readonly Action<string> log;
@@ -447,18 +369,18 @@ sealed class GameOverlay : Form
     }
     protected override CreateParams CreateParams
     {
-        get { var cp = base.CreateParams; cp.ExStyle |= 0x80000 | 0x20 | 0x08000000 | 0x80 | 0x8; return cp; }   // layered, click-through, no focus, no taskbar, on top
+        get { var cp = base.CreateParams; cp.ExStyle |= 0x80000 | 0x20 | 0x08000000 | 0x80 | 0x8; return cp; }
     }
     protected override bool ShowWithoutActivation { get { return true; } }
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
-        if (Environment.GetEnvironmentVariable("SPOONER_OVERLAY_CAPTURE") != "1") Native.SetWindowDisplayAffinity(Handle, 0x11);   // not on stream
+        if (Environment.GetEnvironmentVariable("SPOONER_OVERLAY_CAPTURE") != "1") Native.SetWindowDisplayAffinity(Handle, 0x11);
     }
     protected override void WndProc(ref Message m)
     {
-        if (m.Msg == 0x84) { m.Result = (IntPtr)(-1); return; }   // WM_NCHITTEST: HTTRANSPARENT - clicks go to the game
-        if (m.Msg == 0x21) { m.Result = (IntPtr)3; return; }      // WM_MOUSEACTIVATE: never take focus
+        if (m.Msg == 0x84) { m.Result = (IntPtr)(-1); return; }
+        if (m.Msg == 0x21) { m.Result = (IntPtr)3; return; }
         base.WndProc(ref m);
     }
 
@@ -467,14 +389,13 @@ sealed class GameOverlay : Form
         try { var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json); object o; return d.TryGetValue(key, out o) && o != null ? o.ToString() : ""; }
         catch { return ""; }
     }
-    // { type:'overlay', id, kind: request | invite | medical | fight, title, name, what, place, secs }
     public void ShowNote(string json)
     {
         int secs; int.TryParse(Field(json, "secs"), out secs);
         id = Field(json, "id"); kind = Field(json, "kind");
         title = Cut(Field(json, "title"), 40); info = kind == "refinery" || kind == "rrr"; name = Cut(Field(json, "name"), 32);
         what = Cut(Field(json, "what"), 80); place = Cut(Field(json, "place"), 90);
-        if (name == "" && what == "") what = Cut(Field(json, "text"), 120);      // an older page
+        if (name == "" && what == "") what = Cut(Field(json, "text"), 120);
         start = DateTime.Now; until = start.AddSeconds(Math.Max(3, Math.Min(60, secs <= 0 ? 20 : secs)));
         testing = false; Forget();
     }
@@ -488,21 +409,16 @@ sealed class GameOverlay : Form
         start = DateTime.Now; until = start.AddSeconds(20); Forget();
     }
 
-    // the game's window, if it's in front (and the overlay can show over it)
     IntPtr Game()
     {
         IntPtr fg = Native.GetForegroundWindow();
         if (fg == IntPtr.Zero || fg == Handle) return IntPtr.Zero;
         if (!AnyWindow && !testing && Keys.GameInFront() == null) return IntPtr.Zero;
         int st;
-        if (Native.SHQueryUserNotificationState(out st) == 0 && st == 3) { blocked(); return IntPtr.Zero; }   // exclusive fullscreen
+        if (Native.SHQueryUserNotificationState(out st) == 0 && st == 3) { blocked(); return IntPtr.Zero; }
         return fg;
     }
 
-    // Still: the picture is
-    // drawn once per note and then left alone; it fades in, sits still, and fades out over its
-    // last 3 seconds - the fade is the countdown. It's put back on top only now and then, and a
-    // moment where the game check misses (alt-tab, a loading screen) doesn't hide it.
     IntPtr lastGame = IntPtr.Zero;
     void Step()
     {
@@ -512,22 +428,22 @@ sealed class GameOverlay : Form
         bool live = On && id != "" && now < until;
         IntPtr game = live ? Game() : IntPtr.Zero;
         if (game != IntPtr.Zero) { gameSeen = Environment.TickCount; lastGame = game; }
-        bool show = live && Environment.TickCount - gameSeen < 700;             // brief misses don't count
+        bool show = live && Environment.TickCount - gameSeen < 700;
         double secsLeft = (until - now).TotalSeconds;
-        float target = show ? (float)Math.Min(1.0, Math.Max(0.0, secsLeft / 3.0)) : 0f;   // the last 3 s: fading out
+        float target = show ? (float)Math.Min(1.0, Math.Max(0.0, secsLeft / 3.0)) : 0f;
         if (target > alpha) alpha = Math.Min(target, alpha + 0.15f);
-        else if (show) alpha = target;                                          // fading with the time left
+        else if (show) alpha = target;
         else alpha = Math.Max(0f, alpha - 0.10f);
-        alpha = (float)Math.Round(alpha * 64) / 64f;                            // no redraw for changes too small to see
+        alpha = (float)Math.Round(alpha * 64) / 64f;
         if (alpha <= 0f) { if (Visible) { Hide(); drawnAlpha = -1f; } return; }
         Rectangle scr = Screen.FromHandle(lastGame != IntPtr.Zero ? lastGame : Native.GetForegroundWindow()).Bounds;
-        if (face == null || drawnStep != 0 || scr != drawnScreen) { Render(scr); drawnStep = 0; drawnScreen = scr; Push(true); }   // once per note
-        else if (Math.Abs(alpha - drawnAlpha) > 0.001f) Push(true);            // fading: the same picture, a new see-through level
+        if (face == null || drawnStep != 0 || scr != drawnScreen) { Render(scr); drawnStep = 0; drawnScreen = scr; Push(true); }
+        else if (Math.Abs(alpha - drawnAlpha) > 0.001f) Push(true);
         if (!Visible) { Native.ShowWindow(Handle, 4); lastTop = Environment.TickCount; Native.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); }
         else if (Environment.TickCount - lastTop > 5000)
         {
             lastTop = Environment.TickCount;
-            Native.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200);   // stay on top; don't move, size or activate
+            Native.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200);
         }
     }
 
@@ -541,11 +457,6 @@ sealed class GameOverlay : Form
         return condFont = "Segoe UI";
     }
 
-    // Laid out in lines:
-    //   MEDICAL BEACON                         ANSWER IN SPOONER SYSTEMS
-    //   xX_AltFours_The_Longest_Xx
-    //   needs medical assistance
-    //   LOCATION  Stanton - ArcCorp Mining Area 141 ... (wraps to two lines)
     void Render(Rectangle b)
     {
         float s = Math.Max(0.8f, Math.Min(2.5f, b.Height / 1080f)) * BannerScale;
@@ -611,9 +522,6 @@ sealed class GameOverlay : Form
             }
         }
     }
-    // The words of every card over the game, filled as shapes. DrawString fits each letter to the pixels, and at the smallest sizes that left
-    // letters without a stroke on some PCs (30 Dec, a member at 2560 x 1080: a T with no stem, P and R without their curve). A shape has no such step.
-    // Winding: Bahnschrift's letters are made of pieces that overlap, and the ordinary fill leaves a hole where they do
     internal static void Ink(Graphics g, string t, Font f, Brush b, RectangleF r, StringFormat sf)
     {
         if (string.IsNullOrEmpty(t)) return;
@@ -640,7 +548,6 @@ sealed class GameOverlay : Form
         p.AddArc(b.Right - d, b.Bottom - d, d, d, 0, 90); p.AddArc(b.Left, b.Bottom - d, d, d, 90, 90);
         p.CloseFigure(); return p;
     }
-    // per-pixel see-through: the picture goes straight to the window
     void Push(bool fresh)
     {
         byte a = (byte)(alpha * 255);
@@ -654,7 +561,7 @@ sealed class GameOverlay : Form
         {
             hb = face.GetHbitmap(Color.FromArgb(0));
             old = Native.SelectObject(mem, hb);
-            Native.UpdateLayeredWindow(Handle, screen, ref dst, ref size, mem, ref src, 0, ref blend, 2);   // ULW_ALPHA
+            Native.UpdateLayeredWindow(Handle, screen, ref dst, ref size, mem, ref src, 0, ref blend, 2);
         }
         finally
         {
@@ -665,22 +572,14 @@ sealed class GameOverlay : Form
     }
 }
 
-// MAP > EXACT SPOT: where you are, off the game's own display info (r_DisplayInfo, top right of the screen).
-// The game's telemetry only names the place. The lines look like this, white, one per zone you're inside:
-//   Zone: AEGS_Gladius_1014662727155 Pos: -0.00m 8.26m 0.30m
-//   Zone: SolarSystem_990413166080 Pos: -13191944.0550km -22433423.6904km -7313.45m      <- from the star
-//   Zone: Root Pos: -13191944.0550km -22433423.6904km -7313.45m                          <- the same again
-// Only that corner is read, in memory, and only the numbers leave this class. A number counts when two readings agree
-// (the two lines, or two sizes of the same picture): a lost minus sign is the usual mistake (-22... came out as 02...).
 static class PosReader
 {
     public sealed class Zone { public string name; public double[] m; }
-    public sealed class Spot { public double[] sys; public Zone local; }        // metres
+    public sealed class Spot { public double[] sys; public Zone local; }
     public static Rectangle Area(Rectangle scr) { int w = Math.Min(scr.Width * 2 / 5, scr.Height * 9 / 10); return new Rectangle(scr.Right - w, scr.Top, w, scr.Height * 9 / 100); }
     static readonly System.Text.RegularExpressions.Regex Line = new System.Text.RegularExpressions.Regex(@"(?i)z?one\s*[:;.]?\s*(\S+(?:\s\d{6,})?).{0,3}\s*Pos\s*[:;.]?\s*(.+)$");
     static readonly System.Text.RegularExpressions.Regex Num = new System.Text.RegularExpressions.Regex(@"([-\u2013\u2014~]?)\s?(\d+)\s?\.\s?(\d{2,4})\s?(k|m)");
 
-    // one picture's lines, words put back in reading order (Windows splits a line at a wide gap)
     public static List<Zone> Zones(Windows.Media.Ocr.OcrResult res)
     {
         var words = new List<Windows.Media.Ocr.OcrWord>(); foreach (var l in res.Lines) words.AddRange(l.Words);
@@ -705,7 +604,7 @@ static class PosReader
             var v = new List<double>();
             foreach (System.Text.RegularExpressions.Match n in Num.Matches(m.Groups[2].Value))
             {
-                string d = n.Groups[2].Value; bool bad = d.Length > 1 && d[0] == '0';                // 02433423: a minus and a digit run together
+                string d = n.Groups[2].Value; bool bad = d.Length > 1 && d[0] == '0';
                 double x = bad ? double.NaN : double.Parse(d + "." + n.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture) * (n.Groups[4].Value == "k" ? 1000 : 1);
                 v.Add(n.Groups[1].Value != "" ? -x : x);
             }
@@ -714,7 +613,6 @@ static class PosReader
         return got;
     }
     static bool Is(string n, string what) { n = n.ToLowerInvariant(); return what == "sys" ? n.StartsWith("solarsy") || n.StartsWith("so1arsy") : n.StartsWith("root"); }
-    // the value most readings agree on, two at least. A sign is easily lost and never made up, so a minus wins between equals
     static double Agree(List<double> l)
     {
         double best = double.NaN; int most = 1;
@@ -732,7 +630,6 @@ static class PosReader
         for (int i = 0; i < 3; i++) { var c = new List<double>(); foreach (var z in l) c.Add(z.m[i]); r[i] = Agree(c); if (double.IsNaN(r[i])) return null; }
         return r;
     }
-    // the planet or moon you're near: its own zone, metres from its middle, turning with it like the map's places do
     static readonly System.Text.RegularExpressions.Regex Body = new System.Text.RegularExpressions.Regex(@"(?i)^(?:[O0]{2}C_)?(stanton|pyro|nyx)_?(\d)([a-z]?)(?:_|$)");
     public static string BodyOf(string zone) { var m = Body.Match(zone); return m.Success ? m.Groups[1].Value.Substring(0, 1).ToUpperInvariant() + m.Groups[1].Value.Substring(1).ToLowerInvariant() + m.Groups[2].Value + m.Groups[3].Value.ToLowerInvariant() : null; }
     public static Spot Settle(List<List<Zone>> reads)
@@ -747,7 +644,6 @@ static class PosReader
         var lm = Agree3(body); if (lm != null) s.local = new Zone { name = bn, m = lm };
         return s;
     }
-    // grey, white text only, turned to dark on light and made bigger
     public static byte[] Prepare(Bitmap bmp, float s, out int W, out int H)
     {
         int w = bmp.Width, h = bmp.Height; W = Math.Max(1, (int)(w * s)); H = Math.Max(1, (int)(h * s)); var o = new byte[W * H];
@@ -762,59 +658,35 @@ static class PosReader
     }
 }
 
-// ------------------------------------------------------------ the mining scanner
-// Reads the RS number your mining scan shows off the screen, so the MINING tab and a label over
-// the game say what the rock is (the idea: a tester's add-on, which used Python and Tesseract).
-// Off unless switched on (MINING > AUTO-READ). It only looks while Star Citizen is the window in
-// front and the page says you're scanning (or the game sends no telemetry to say). It reads with
-// Windows' own OCR (Windows.Media.Ocr, part of Windows 10 and 11), so nothing is installed, and
-// the picture is read in memory and dropped: nothing is saved and nothing leaves this PC.
-// Where: the number sits in a small pill by an orange pin, under the scan screen. Your head, your
-// FOV and the ship all move it, so it's searched for on the whole screen, then followed in a small
-// box round where it was. A number counts once it reads the same twice in a row, and only next to
-// the orange pin (a number in chat is white too).
-// Proven 13 Dec on the PTU Golem, moving about and changing FOV: 20 of 22 cockpit frames read, none wrong.
 sealed class MiningScanner
 {
     public volatile bool Enabled, Wanted;
-    public Action<int, Rectangle> Found;            // a number read twice running, and where it is on screen (every read)
-    public Action Lost;                             // the number hasn't been seen for a moment
-    // MINING > BREAK (15 Dec): the rock's own numbers, off the SCAN RESULTS panel - and that it's gone
-    public Action<RockReader.Rock> RockFound; public Action RockLost, RockGone;   // Lost: the alert goes. Gone: BREAK empties too (not while the game just isn't in front: you may be tapping the dash)
+    public Action<int, Rectangle> Found;
+    public Action Lost;
+    public Action<RockReader.Rock> RockFound; public Action RockLost, RockGone;
     bool rockHeld; void Gone(string why) { if (!rockHeld) return; rockHeld = false; log("mining scanner: the rock's details are gone (" + why + ")"); if (RockGone != null) RockGone(); }
     public int Rocks; RockReader rr; RockReader.Rock rock; Rectangle rockAt = Rectangle.Empty; int rockSame, rockMiss, rockTries, lastRock = Environment.TickCount - 100000;
     string rockWhy = ""; int rockWhyLines;
-    // MINING > REFINERY (15 Dec): the refinery terminal's screen, while you stand at it. The page asks (on foot, at a refinery)
     public volatile bool RefWanted;
     public Action<RefineryReader.Look> RefFound;
     RefineryReader fr; bool refOpen; int lastRef = Environment.TickCount - 100000, refMiss, refLines;
-    // WHAT IT IS: what the rock is made of and what's in the hold, from the lists under its numbers
-    public Action<RockReader.Lists, int> ListsFound;   // and the rock's mass (0: no rock up, only the hold)
+    public Action<RockReader.Lists, int> ListsFound;
     readonly ListVotes lists = new ListVotes(); int lastList = Environment.TickCount - 100000, listLooks;
-    readonly Dictionary<string, int> inst = new Dictionary<string, int>();   // its instability, as read each time: drawn over its label, so the commonest counts
-    public int Looks, Fulls, Mids; public long Ms;  // for the log: reads, whole-screen searches, middle searches, time spent
-    public volatile string Why = "starting";       // why it isn't reading, for the log
-    // (22 Dec, reports #116 #133 #135) 5.0 draws the pin in the ship maker's own HUD colour: teal in an Anvil, yellow in a MISC,
-    // violet in a Gatac. The page sends that maker's colour (MAKER_ACCENT, from the game files) as a hue; -1: not known, orange only
+    readonly Dictionary<string, int> inst = new Dictionary<string, int>();
+    public int Looks, Fulls, Mids; public long Ms;
+    public volatile string Why = "starting";
     public volatile int PinHue = -1;
-    public volatile string AskedWhy = "";           // what the page said when it asked (or stopped asking): the seat and game mode
-    // the log (14 Dec, report #45: on, no errors, never a number - and nothing said why): each time it starts or stops
-    // looking and why, a line after 30 s of looking with nothing read, and the nearest miss (digits only, never other text)
+    public volatile string AskedWhy = "";
     string saidWhy = "";
     int spellAt, spellFulls, spellMids, spellLooks, spellReads, spellMs; bool spellSaid30;
-    public volatile string Miss = "";               // the nearest miss of the last read with no number
+    public volatile string Miss = "";
     string spellMiss = "";
     readonly Action<string> log;
-    // Windows' own text reader, kept as a plain object (28 Dec): on a PC without it (Wine, a cut-down Windows) naming its type
-    // here stopped the whole app opening ("Could not load type of field 'MiningScanner:eng'"). Now only AUTO-READ goes without.
     object eng;
     Thread th;
-    Rectangle box = Rectangle.Empty;                // the number, where it was last read (screen pixels)
+    Rectangle box = Rectangle.Empty;
     int misses, candidate, candCount, idle, lastFull = Environment.TickCount - 100000, lastMid = Environment.TickCount - 100000;
     uint gamePid; int gamePidAt;
-    //
-    // the dash's own windows above the game are blanked before every read. Windows hidden from capture (the label
-    // beside the number, the game overlay) aren't in the picture anyway, and a window behind the game isn't on screen.
     IntPtr gameWnd;
     Rectangle[] own = new Rectangle[0];
     int ownSaid = -1, ownLines;
@@ -831,10 +703,6 @@ sealed class MiningScanner
 
     public sealed class Hit { public int value; public Rectangle box; public int pin; public bool loose; }
 
-    // the numbers rocks can have: each signature times the rocks in a cluster, from the page's own list ("3170x12,...").
-    // Of 33 reports nearly all read nothing rather than something wrong, and nine threw away a real one whose comma was lost (9500, 3200).
-    // So a listed number counts without its comma, still only beside the pin; and one that isn't listed (two ores side by side give those)
-    // is shown only once it has been read the same at several sizes. The list never changes what was read.
     volatile HashSet<int> known; string knownFrom = "";
     public int KnownCount { get { var k = known; return k == null ? 0 : k.Count; } }
     public void SetKnown(string t)
@@ -845,8 +713,6 @@ sealed class MiningScanner
     }
     bool Listed(int v) { var k = known; return k == null || k.Contains(v); }
     static readonly System.Text.RegularExpressions.Regex Loose = new System.Text.RegularExpressions.Regex(@"(?<![\d.,])(\d{1,3})[., ]{0,2}(\d{3})(?!\d)");
-    // the readings since the last number went: is this one sure? Listed: twice running, as ever (three times without its comma). Not listed:
-    // five of the last seven, and nothing listed among them twice
     readonly List<int> heard = new List<int>();
     public bool Sure(Hit h, int running)
     {
@@ -872,7 +738,6 @@ sealed class MiningScanner
         return eng != null;
     }
 
-    // by itself, so a PC without Windows' text reader fails here, inside Ready's try, and nowhere else
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     static object MakeEngine()
     {
@@ -889,8 +754,6 @@ sealed class MiningScanner
         th.Start();
     }
 
-    // MAP > EXACT SPOT (22 Dec): a second scanner that only reads the display info in the top right corner (PosReader), once a
-    // second while the map wants it and the game is in front, every 3 s while there's nothing there
     public bool PosOnly; public Action<PosReader.Spot> PosFound; int posMiss, posLines;
     public PosReader.Spot ReadPos(Bitmap bmp, int screenH)
     {
@@ -899,7 +762,7 @@ sealed class MiningScanner
         {
             int W, H; var o = PosReader.Prepare(bmp, k * (i == 0 ? 1f : i == 1 ? 1.3f : .8f), out W, out H); reads.Add(PosReader.Zones(Ocr(o, W, H)));
             if (i == 0 && reads[0].Count == 0) return null;
-            if (i == 1) { var two = PosReader.Settle(reads); if (two != null) return two; }      // agreed already: no third look
+            if (i == 1) { var two = PosReader.Settle(reads); if (two != null) return two; }
         }
         return PosReader.Settle(reads);
     }
@@ -915,7 +778,7 @@ sealed class MiningScanner
 
     void Run()
     {
-        while (!Enabled) Thread.Sleep(500);              // Windows OCR only starts once it's switched on
+        while (!Enabled) Thread.Sleep(500);
         if (!Ready()) { Why = "Windows OCR isn't available"; return; }
         while (true)
         {
@@ -955,12 +818,8 @@ sealed class MiningScanner
         }
         int t0 = Environment.TickCount;
         Hit h = null;
-        if (!box.IsEmpty) { h = Look(Around(box, scr), candCount > 0 && !Listed(candidate) ? new[] { 3f, 2.4f, 3.6f, 2.7f }[candCount % 4] : 3f); Looks++; spellLooks++; }   // not a listed number: at other sizes too
-        // the middle first: the scan number sits just
-        // above the crosshair on the rock you're aiming at (every scan seen so far: 50% across, 39% down), so that part - a
-        // quarter of the screen, read in about a third of the time - every 0.6 s (0.9 s once nothing has been seen for a
-        // while), and the whole screen, for a number off to one side, every 3 s (6 s). It was the whole screen every 1.5 s (4 s).
-        float sc = Math.Max(1f, Math.Min(2.5f, 2880f / scr.Height));   // the digits ~25 px tall, whatever the screen
+        if (!box.IsEmpty) { h = Look(Around(box, scr), candCount > 0 && !Listed(candidate) ? new[] { 3f, 2.4f, 3.6f, 2.7f }[candCount % 4] : 3f); Looks++; spellLooks++; }
+        float sc = Math.Max(1f, Math.Min(2.5f, 2880f / scr.Height));
         if (h == null && Environment.TickCount - lastMid > (idle > 30 ? 900 : 600))
         {
             lastMid = Environment.TickCount; Mids++; spellMids++;
@@ -981,7 +840,7 @@ sealed class MiningScanner
             box = h.box; misses = 0; idle = 0;
             if (h.value == candidate) candCount++; else { candidate = h.value; candCount = 1; }
             bool sure = Sure(h, candCount); if (sure && Found != null) Found(h.value, h.box);
-            Thread.Sleep(sure ? 300 : 60);   // read once: the second read, to be sure, straight after (was 300 ms)
+            Thread.Sleep(sure ? 300 : 60);
         }
         else
         {
@@ -991,8 +850,6 @@ sealed class MiningScanner
         }
     }
 
-    // the SCAN RESULTS panel: searched for where it has always been (right of the middle), every fourth time on the whole
-    // screen (another ship's could be anywhere), then followed. The same numbers twice running before anyone hears of them
     void RockStep(Rectangle scr)
     {
         int since = Environment.TickCount - lastRock;
@@ -1001,8 +858,6 @@ sealed class MiningScanner
         if (rr == null) rr = new RockReader(Ocr);
         Rectangle a = !rockAt.IsEmpty ? Rectangle.Intersect(Rectangle.FromLTRB(rockAt.Left - rockAt.Width / 2, rockAt.Top - rockAt.Width / 2, rockAt.Right + rockAt.Width, rockAt.Top + rockAt.Width * 3 / 2), scr)
             : ++rockTries % 4 == 0 ? scr : new Rectangle(scr.Left + (int)(scr.Width * .45), scr.Top + (int)(scr.Height * .12), (int)(scr.Width * .55), (int)(scr.Height * .76));
-        // following a rock already sure of: its lists too, out of the same picture. Every look until each number has been read
-        // the same twice, then every 2.5 s (the hold fills up)
         bool want = rockSame >= 2 && Environment.TickCount - lastList > (lists.Done || listLooks > 12 ? 2500 : 0);
         Rectangle tall = want ? Rectangle.Intersect(Rectangle.FromLTRB(a.Left, a.Top, a.Right, rockAt.Top + rockAt.Width * 4), scr) : a;
         if (tall.Height < a.Height) tall = a;
@@ -1021,7 +876,7 @@ sealed class MiningScanner
                 var h = k.head; h.Offset(-tall.Left, -tall.Top);
                 if (lists.Add(rr.V5 ? rr.ReadLists5(bmp, h, rock.mass) : rr.ReadLists(bmp, h, true, rock.mass), true) && ListsFound != null) ListsFound(lists.Best(true), rock.mass);
             }
-            else if (!hold.IsEmpty && Environment.TickCount - lastList > 1400)   // not aiming at a rock: the hold is still on screen
+            else if (!hold.IsEmpty && Environment.TickCount - lastList > 1400)
             {
                 lastList = Environment.TickCount;
                 var L = rr.ReadLists(bmp, hold, false, 0);
@@ -1029,8 +884,6 @@ sealed class MiningScanner
             }
         }
     }
-    // Fracture Mode or Extraction Mode. The game writes it above the
-    // crosshair, level with the panel's title and 3.7 of its widths to the left. Not read: what it last said, for 15 s
     bool extract; int modeAt = Environment.TickCount - 100000, modeLook = Environment.TickCount - 100000;
     void ModeStep(Rectangle scr, Rectangle head)
     {
@@ -1041,7 +894,6 @@ sealed class MiningScanner
         if (m != 0) { if (extract != (m == 2)) log("mining scanner: " + (m == 2 ? "extraction mode, no break alerts" : "fracture mode")); extract = m == 2; modeAt = Environment.TickCount; }
         else if (Environment.TickCount - modeAt > 15000) extract = false;
     }
-    // what one look at the panel gave (null: nothing, or not sure)
     void Took(RockReader.Rock k)
     {
         if (k == null)
@@ -1071,8 +923,6 @@ sealed class MiningScanner
         rockAt = Rectangle.Empty; rock = null; rockSame = rockMiss = 0; lists.NewRock(); listLooks = 0;
         if (RockLost != null) RockLost();
     }
-    // The refinery terminal. Its title is all that's looked for (the top middle of the screen, every 1.5 s); with it up, the
-    // orders on it, every 1.5 s until it's gone. The page wants two looks that agree before it adds one
     void RefStep(Rectangle scr)
     {
         if (Environment.TickCount - lastRef < 1500) return;
@@ -1094,7 +944,6 @@ sealed class MiningScanner
         }
         lastRef = Environment.TickCount;
     }
-    // a whole screen's picture -> the terminal on it, or null. Public for testing on screenshots
     public RefineryReader.Look ReadRefinery(Bitmap bmp) { if (fr == null) fr = new RefineryReader(Ocr); return fr.Read(bmp); }
     public bool RefineryOpen(Bitmap screen)
     {
@@ -1107,10 +956,8 @@ sealed class MiningScanner
             Windows.Security.Cryptography.CryptographicBuffer.CreateFromByteArray(o8), Windows.Graphics.Imaging.BitmapPixelFormat.Gray8, W, H))
             return Wait(((Windows.Media.Ocr.OcrEngine)eng).RecognizeAsync(sb));
     }
-    // a picture of (part of) the SCAN RESULTS panel's screen -> the rock. Public for testing on screenshots
     public RockReader.Rock ReadRock(Bitmap bmp, Point origin, int screenH) { if (rr == null) rr = new RockReader(Ocr); return rr.Read(bmp, origin, screenH); }
 
-    // a line in the log each time it starts or stops looking (switching on and off is logged by the app)
     void Said(string why, Rectangle scr)
     {
         if (why == saidWhy) return;
@@ -1133,7 +980,6 @@ sealed class MiningScanner
             + (spellReads > 0 ? ", numbers read" : ", nothing read") + (spellReads == 0 && spellMiss != "" ? "; nearest miss: " + spellMiss : "");
     }
 
-    // the screen Star Citizen is on, if it's the window in front
     bool GameScreen(out Rectangle scr)
     {
         scr = Rectangle.Empty;
@@ -1152,7 +998,6 @@ sealed class MiningScanner
         return true;
     }
 
-    // this app's windows above the game (top to bottom, stopping at the game) that a screen grab can see, on its screen
     static Rectangle[] OwnAbove(IntPtr game, Rectangle scr)
     {
         var list = new List<Rectangle>(); bool found = false;
@@ -1170,10 +1015,6 @@ sealed class MiningScanner
         return found ? list.ToArray() : new Rectangle[0];
     }
 
-    // MINING > REPORT A SCANNER PROBLEM:
-    // the game's screen as it is now, the dash's own windows over it blacked out like every scanner read, at most
-    // 1920 wide, as a JPEG. what: "front" (the game was the window in front), "behind" (another window may cover it),
-    // or why there's no picture. Asked for only by a tap, and the page shows it before anything is sent.
     public static byte[] Shot(out string what, out int w, out int h, out byte[] mid)
     {
         mid = null;
@@ -1206,7 +1047,7 @@ sealed class MiningScanner
                     foreach (long q in new[] { 90L, 80L, 68L, 50L })
                     {
                         System.Drawing.Imaging.ImageCodecInfo jp = null; foreach (var c in System.Drawing.Imaging.ImageCodecInfo.GetImageEncoders()) if (c.MimeType == "image/jpeg") jp = c;
-                        using (var ep = new System.Drawing.Imaging.EncoderParameters(1)) using (var ms = new MemoryStream()) { ep.Param[0] = new System.Drawing.Imaging.EncoderParameter(System.Drawing.Imaging.Encoder.Quality, q); part.Save(ms, jp, ep); if (ms.Length < 980000) { mid = ms.ToArray(); break; } }   // the reports take 1,400,000 letters a picture
+                        using (var ep = new System.Drawing.Imaging.EncoderParameters(1)) using (var ms = new MemoryStream()) { ep.Param[0] = new System.Drawing.Imaging.EncoderParameter(System.Drawing.Imaging.Encoder.Quality, q); part.Save(ms, jp, ep); if (ms.Length < 980000) { mid = ms.ToArray(); break; } }
                     }
             } catch { mid = null; }
             float k = Math.Min(1f, 1920f / scr.Width);
@@ -1232,7 +1073,6 @@ sealed class MiningScanner
         }
     }
 
-    // the middle of the screen: 30-70% across, 15-75% down (around the crosshair, with room above it)
     static Rectangle Middle(Rectangle scr)
     {
         return new Rectangle(scr.Left + (int)(scr.Width * 0.3), scr.Top + (int)(scr.Height * 0.15), (int)(scr.Width * 0.4), (int)(scr.Height * 0.6));
@@ -1241,13 +1081,12 @@ sealed class MiningScanner
     static Rectangle Around(Rectangle b, Rectangle scr)
     {
         int h = Math.Max(10, b.Height);
-        var r = Rectangle.FromLTRB(b.Left - 8 * h, b.Top - 5 * h, b.Right + 8 * h, b.Bottom + 5 * h);   // head bob and turning, between reads
+        var r = Rectangle.FromLTRB(b.Left - 8 * h, b.Top - 5 * h, b.Right + 8 * h, b.Bottom + 5 * h);
         return Rectangle.Intersect(r, scr);
     }
 
     Hit Look(Rectangle a, float s) { using (var bmp = Grab(a)) return bmp == null ? null : Read(bmp, a.Location, s); }
-    // that part of the screen, as a picture in memory
-    public Func<Rectangle, Bitmap> Picture = null;         // for testing: a screenshot in place of the screen
+    public Func<Rectangle, Bitmap> Picture = null;
     Bitmap Grab(Rectangle a)
     {
         if (Picture != null) return Picture(a);
@@ -1258,7 +1097,7 @@ sealed class MiningScanner
             using (var g = Graphics.FromImage(bmp))
             {
                 g.CopyFromScreen(a.Left, a.Top, 0, 0, a.Size, CopyPixelOperation.SourceCopy);
-                foreach (var o in own)       // the dash's own windows over the game: blanked, never read
+                foreach (var o in own)
                 {
                     var c = Rectangle.Intersect(o, a);
                     if (c.Width > 0 && c.Height > 0) g.FillRectangle(Brushes.Black, c.Left - a.Left, c.Top - a.Top, c.Width, c.Height);
@@ -1269,7 +1108,6 @@ sealed class MiningScanner
         catch { bmp.Dispose(); throw; }
     }
 
-    // A picture of (part of) the screen -> the scan number in it, if there is one. Public for testing on screenshots.
     public Hit Read(Bitmap bmp, Point origin, float s)
     {
         int w = bmp.Width, h = bmp.Height;
@@ -1278,17 +1116,11 @@ sealed class MiningScanner
         Marshal.Copy(lk.Scan0, px, 0, px.Length);
         int stride = lk.Stride;
         bmp.UnlockBits(lk);
-        // white text: the darkest of the three colours is high (orange and blue HUD drop out)
         var lo = new byte[w * h];
         for (int y = 0; y < h; y++) { int r = y * stride, o = y * w; for (int x = 0; x < w; x++, r += 4) { byte b0 = px[r], g0 = px[r + 1], r0 = px[r + 2]; lo[o + x] = b0 < g0 ? (b0 < r0 ? b0 : r0) : (g0 < r0 ? g0 : r0); } }
-        // (22 Dec, report #116) some makers tint the number too (Anvil: pale teal), so its thin 1s dropped out (108,825 read as 9,826).
-        // A pale pixel in the maker's colour is lifted a little (a quarter of its colour): enough for the digits, not the pill behind them
-        // (also teal) or the pin, a deeper colour
         int ph = PinHue;
-        if (Cool(ph))                              // not warm makers (Argo, Drake): their pale orange edges would read as text
+        if (Cool(ph))
             for (int y = 0; y < h; y++) { int r = y * stride, o = y * w; for (int x = 0; x < w; x++, r += 4) { int B = px[r], G = px[r + 1], R = px[r + 2], mx = Math.Max(R, Math.Max(G, B)), mn = Math.Min(R, Math.Min(G, B)); if (mx - mn < mx / 2 && Maker(R, G, B, ph)) lo[o + x] = (byte)(mn + (mx - mn) / 4); } }
-        // scaled up (smooth), then black text on white. Never past what Windows' OCR takes: a 32:9 screen (7680x2160, 5120x1440) came to
-        // 10,240 across, over its 10,000, so every look at the whole screen failed (reports #166, #189, #194)
         float fit = Windows.Media.Ocr.OcrEngine.MaxImageDimension / (Math.Max(w, h) * s); if (fit < 1) s *= fit;
         int W = Math.Max(1, (int)(w * s)), H = Math.Max(1, (int)(h * s));
         var o8 = new byte[W * H];
@@ -1306,20 +1138,19 @@ sealed class MiningScanner
             }
         }
         Windows.Media.Ocr.OcrResult res = Ocr(o8, W, H);
-        Hit best = null; byte[] upLo = null, up3 = null; List<int[]> pins = null; Action shapes = () => { if (pins == null) { up3 = Stands(px, stride, lo, w, h, s, out upLo); pins = Pins(up3, w, h, s, px, stride, lessons, TaughtTall(s)); } };   // only when the plain way isn't enough
+        Hit best = null; byte[] upLo = null, up3 = null; List<int[]> pins = null; Action shapes = () => { if (pins == null) { up3 = Stands(px, stride, lo, w, h, s, out upLo); pins = Pins(up3, w, h, s, px, stride, lessons, TaughtTall(s)); } };
         string miss = "", digits = ""; int digitsScore = 0;
         foreach (var line in res.Lines)
         {
-            // the line's words, and where each starts in its text
             var words = new List<Windows.Media.Ocr.OcrWord>(line.Words);
             var at = new List<int>(); var sbT = new System.Text.StringBuilder();
             foreach (var wd in words) { if (sbT.Length > 0) sbT.Append(' '); at.Add(sbT.Length); sbT.Append(wd.Text); }
             string text = sbT.ToString();
-            foreach (var wd in words)                // digits that aren't a scan number: only the digits and their separators
+            foreach (var wd in words)
             {
                 var d = new System.Text.StringBuilder(); int nd = 0;
                 foreach (char ch in wd.Text) { if (ch >= '0' && ch <= '9') { d.Append(ch); nd++; } else if (ch == ',' || ch == '.') d.Append(ch); }
-                int score = nd + (d.Length > nd ? 2 : 0);   // the most number-like: more digits, a separator
+                int score = nd + (d.Length > nd ? 2 : 0);
                 if (nd >= 3 && d.Length <= 12 && score > digitsScore) { digits = d.ToString(); digitsScore = score; }
             }
             var ms = new List<System.Text.RegularExpressions.Match>(); foreach (System.Text.RegularExpressions.Match m in Num.Matches(text)) ms.Add(m); int whole = ms.Count;
@@ -1344,20 +1175,16 @@ sealed class MiningScanner
                 if (pin < 6 && miss == "") miss = m.Value + " with no pin beside it (" + pin + " pin px; looking for orange" + (PinHue >= 0 ? " or hue " + PinHue : "") + "; most colourful there " + Orangest(px, stride, w, h, local) + ")";
                 if (pin < 6 || (best != null && best.pin >= pin)) continue;
                 if (mi >= whole) shapes();
-                if (mi >= whole && !pins.Exists(p => p[2] < local.Left + local.Height / 3 && local.Left - p[2] < local.Height * 1.3f && p[1] < local.Bottom && p[1] + p[3] > local.Top && p[3] < local.Height * 2.6f)) continue;   // without its comma: only beside a pin of the right shape (a rock's own label said RS 3600)
+                if (mi >= whole && !pins.Exists(p => p[2] < local.Left + local.Height / 3 && local.Left - p[2] < local.Height * 1.3f && p[1] < local.Bottom && p[1] + p[3] > local.Top && p[3] < local.Height * 2.6f)) continue;
                 best = new Hit { value = v, pin = pin, loose = mi >= whole, box = new Rectangle(local.X + origin.X, local.Y + origin.Y, local.Width, local.Height) };
             }
         }
-        // read by the OCR: the shapes have the last word if they fit a narrow face well (16,364 read as 6,364)
         { var p = ByPin(px, stride, w, h, origin, lo, s, best == null); if (best == null || (p != null && NarrowFit > .78f && Math.Abs(p.box.Y - best.box.Y) < 2 * p.box.Height)) best = p ?? best; }
         if (best == null) { shapes(); best = Beside(pins, upLo, up3, w, h, origin); if (best == null && (Unread = Boxed(px, stride, w, h)) != null) Keep(bmp, px, stride, origin); }
         Miss = best != null ? "" : miss != "" ? miss : digits != "" ? "digits " + digits + " (not a scan number)" : "";
         return best;
     }
 
-    // (26 Dec, the testers' own pictures) the pin is a drop on a wide foot in every ship, whatever its colour, and a sky, a planet or a rock of the same
-    // colour hid it. So: what stands out from its own surroundings, that shape, and then only the patch beside it, enlarged.
-    // How much brighter each pixel is than those around it, in the colour where it shows most (and in the darkest one, for white digits)
     static byte[] Stands(byte[] px, int stride, byte[] lo, int w, int h, float s, out byte[] upLo)
     {
         int rad = Math.Max(5, (int)(24f / s)); var best = new byte[w * h]; upLo = new byte[w * h]; var col = new int[4][];
@@ -1379,14 +1206,13 @@ sealed class MiningScanner
         }
         return best;
     }
-    // the shapes like the pin: left, top, right, height
     static List<int[]> Pins(byte[] up, int w, int h, float s, byte[] px, int stride, List<Lesson> taught, float tall)
     {
         var found = new List<int[]>(); float want = 37.4f / s; int most = (int)(want * 2.2f);
-        var ways = new List<int> { 24, 48, 49, 72 }; for (int i = 0; i < taught.Count && ways.Count < 7; i++) if (!taught.Exists(q => taught.IndexOf(q) < i && q.Like(taught[i]))) ways.Add(-1 - i);   // and in a colour the player has shown it
+        var ways = new List<int> { 24, 48, 49, 72 }; for (int i = 0; i < taught.Count && ways.Count < 7; i++) if (!taught.Exists(q => taught.IndexOf(q) < i && q.Like(taught[i]))) ways.Add(-1 - i);
         foreach (int way in ways)
         {
-            int cut = way & ~1, down = way == 49 ? 2 : 0;                     // the drop and its foot sit a little further apart in some
+            int cut = way & ~1, down = way == 49 ? 2 : 0;
             var on = new bool[up.Length]; for (int i = 0; i < up.Length; i++) on[i] = way < 0 ? taught[-1 - way].Colour(px, i / w * stride + i % w * 4) : up[i] > cut; var stack = new Stack<int>(); var part = new List<int>(); int near = s < 1.6f ? 2 : 1;
             for (int i0 = 0; i0 < on.Length; i0++)
             {
@@ -1397,7 +1223,6 @@ sealed class MiningScanner
                     for (int dy = -near - 1 - down; dy <= near + 1 + down; dy++) for (int dx = -near - down / 2; dx <= near + down / 2; dx++) { int xx = x + dx, yy = y + dy; if (xx >= 0 && xx < w && yy >= 0 && yy < h && on[yy * w + xx]) { on[yy * w + xx] = false; stack.Push(yy * w + xx); } }
                 }
                 int pw = r - l + 1, ph = b - t + 1, n = part.Count; if (ph < 9 || ph < want * .55f || ph > most || pw < ph * .55f || pw > ph * 1.3f || n < pw * ph * .2f || n > pw * ph * .85f) continue;
-                // the foot is wide, the drop's point just above it narrow, its head wider again: and the same left and right
                 var wide = new int[ph]; int left = 0; var lo1 = new int[ph]; var hi1 = new int[ph]; for (int k = 0; k < ph; k++) { lo1[k] = w; hi1[k] = -1; }
                 foreach (int q in part) { int x = q % w, k = q / w - t; lo1[k] = Math.Min(lo1[k], x); hi1[k] = Math.Max(hi1[k], x); if (2 * x < l + r) left++; }
                 for (int k = 0; k < ph; k++) wide[k] = hi1[k] < 0 ? 0 : hi1[k] - lo1[k] + 1;
@@ -1421,7 +1246,7 @@ sealed class MiningScanner
                 kind++;
                 int top = 0, ink = 0, edge = 0, il = w, ir = 0, it = h, ib = 0; for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) top = Math.Max(top, up[y * w + x]); if (top < 30) continue;
                 for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) if (up[y * w + x] > top / 2) { ink++; il = Math.Min(il, x); ir = Math.Max(ir, x); it = Math.Min(it, y); ib = Math.Max(ib, y); if (y < t + ph * .1f || y >= y1 - ch * .06f) edge++; }
-                if (ink < ph || ink > cw * ch * .5f || edge > ink * .12f || ir - il < ph * .9f || il - r > ph * 1.2f || ib - it < ph * .35f || ib - it > ph * .95f) continue;           // digits, with the pill clear above and below
+                if (ink < ph || ink > cw * ch * .5f || edge > ink * .12f || ir - il < ph * .9f || il - r > ph * 1.2f || ib - it < ph * .35f || ib - it > ph * .95f) continue;
                 if (tried++ > 7) return null;
                 int v = Taught(up, w, h, r, t, ph, top, kind); if (v == 0) v = Enlarged(up, w, x0, t, r, t + ph - 1, ph, top, true);
                 if (v == 0 && ir - il > ph * 1.25f && ir - il < ph * 3.9f && il - r < ph * .9f && ib - it > ph * .4f && ib - it < ph * .85f) seen.Add(new Tag { l = l, t = t, r = r, ph = ph, kind = kind, top = top, up = up, w = w, h = h, X = ir });
@@ -1431,11 +1256,8 @@ sealed class MiningScanner
         return null;
     }
 
-    // ---- WHAT NUMBER DO YOU SEE? A tag that's plainly there but can't be read, several looks running: the page
-    // shows a picture of it and asks, once. The answer teaches this PC the shapes of those digits, where they sit beside the pin, how big
-    // the pin is and its colour. Kept in data\scanner-learned.txt, never sent. A digit nobody has shown it is never guessed.
     public sealed class Tag { public int l, t, r, ph, kind, top, w, h, X, Y, R, G, B; public byte[] up; public byte[] Jpg; public int tall; public int Guess; }
-    public sealed class Piece { public int d, wide; public float[] a; }                   // d: 0-9, 10 the comma
+    public sealed class Piece { public int d, wide; public float[] a; }
     public sealed class Lesson
     {
         public int value, kind, tall, ph, R, G, B; public float off, dig; public List<Piece> pieces = new List<Piece>();
@@ -1459,9 +1281,6 @@ sealed class MiningScanner
             catch { return null; }
         }
     }
-    // ---- THE SCANNER'S GUESS. For a tag it can't read: the best fit among the numbers a rock can have, by a small net trained on the
-    // pictures people shared (tools: MAP/work/scanharness). Right about three times in four on pictures it never saw, and too often sure when wrong
-    // to be shown as a reading: it only pre-fills WHAT NUMBER DO YOU SEE?, for the player to check against the picture. 0: no guess.
     const float GuessScale = 2.927476406097412f; const int GuessH = 48, GuessN = 12, GuessW = 12; public static float GuessClear = .1f; public float GuessBy;
     const string GuessModel = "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";
     static float[] gW1, gB1, gW2, gB2;
@@ -1481,7 +1300,6 @@ sealed class MiningScanner
             int dt = -1, db = -1; for (int y = y0; y < y1; y++) if (row[y] >= most * .3f) { if (dt < 0) dt = y; db = y; } if (dt < 0) return 0;
             float off = (dt - u.t) / ph, dig = (db - dt + 1) / ph; if (dig < .35f || dig > .85f) return 0;
             int W, L, R; var a = Strip(u.up, w, h, u.r, u.t, ph, off, dig, u.top, out W); if (a == null || !Inked(a, W, out L, out R)) return 0; int span = R - L + 1, D = GuessW * LH; if (span > 140) return 0;
-            // every window of the strip, as wide as a comma to as wide as a digit: how like each digit (0-9), the comma (10) or neither (11)
             var lp = new float[span, 20][]; var f = new float[D]; var hid = new float[GuessH]; var z = new float[GuessN];
             for (int x = 0; x < span; x++) for (int ww = 2; ww <= 19 && x + ww <= span; ww++)
             {
@@ -1516,7 +1334,7 @@ sealed class MiningScanner
         }
         catch { return 0; }
     }
-    const int LH = 24, LD = 18;                      // a strip of digits: 18 cells tall, three spare above and below
+    const int LH = 24, LD = 18;
     volatile List<Lesson> lessons = new List<Lesson>(); public string LessonFile = ""; public int ScreenTall, ScreenWide;
     public Tag Unread; public Action<Tag> Ask; public volatile bool Asks = true;
     public int LessonCount { get { return lessons.Count; } }
@@ -1537,7 +1355,6 @@ sealed class MiningScanner
     public void ForgetLessons() { lessons = new List<Lesson>(); SaveLessons(); }
     float TaughtTall(float s) { var k = lessons; if (ScreenTall <= 0) return 0; float t = 0; int n = 0; foreach (var q in k) if (q.tall == ScreenTall) { t += q.ph; n++; } return n > 0 ? t / n : 0; }
 
-    // the first of them drawn on the game's tinted box: between the digits it's plainly another shade than just above and just below (words on the HUD have none)
     readonly List<Tag> seen = new List<Tag>();
     Tag Boxed(byte[] px, int stride, int w, int h)
     {
@@ -1557,7 +1374,6 @@ sealed class MiningScanner
         }
         return null;
     }
-    // a pin and not a letter: a stronger colour than the digits beside it, or a hole in its drop
     static bool Pinny(byte[] px, int stride, int w, Tag u)
     {
         var sat = new float[2]; var n = new int[2]; int pt = 0;
@@ -1573,7 +1389,6 @@ sealed class MiningScanner
         for (int y = u.t + (int)(u.ph * .78f); y < u.t + u.ph; y++) { int k = 0; for (int x = u.l; x <= u.r; x++) if (u.up[y * w + x] > pt * .5f) k++; f = Math.Max(f, k); }
         return Math.Min(a, b) > pt * .6f && c < Math.Min(a, b) * .55f && f >= (u.r - u.l + 1) * .85f;
     }
-    // the unread tag: a picture of it for the page, its pin's colour, and its own small piece of what stands out
     void Keep(Bitmap bmp, byte[] px, int stride, Point origin)
     {
         var u = Unread; int rs = 0, gs = 0, bs = 0, n = 0, pt = 0;
@@ -1589,7 +1404,6 @@ sealed class MiningScanner
         var up = new byte[cw * ch]; for (int y = 0; y < ch; y++) Array.Copy(u.up, (y0 + y) * u.w + x0, up, y * cw, cw);
         u.X = u.r + origin.X; u.Y = u.t + origin.Y; u.up = up; u.l -= x0; u.r -= x0; u.t -= y0; u.w = cw; u.h = ch; u.tall = ScreenTall;
     }
-    // several looks running at the same unread tag, and nothing else read: ask. Not again until it's answered, and not for a while after a skip
     int unread, unreadAt, quietTill = Environment.TickCount, readAt = Environment.TickCount - 60000; Point unreadWas; Tag asked; int askedAt;
     void Wonder(Hit h)
     {
@@ -1601,21 +1415,19 @@ sealed class MiningScanner
         asked = u; askedAt = now; unread = 0; log("mining scanner: a tag it can't read (pin " + u.ph + " px, " + u.R + "," + u.G + "," + u.B + "): asking what it says"); u.Guess = Guess(u); Ask(u);
     }
     public void Skip() { asked = null; quietTill = Environment.TickCount + 600000; }
-    // the player's answer. True: it can now read that same picture by itself
     public bool Teach(int value, bool sure = false)
     {
-        var u = asked; asked = null; quietTill = Environment.TickCount + 4000; if (u == null || (!sure && (known == null || !Listed(value)))) return false;   // a number no rock has: only if they said they're sure (a slip on the keypad would teach it wrong)
+        var u = asked; asked = null; quietTill = Environment.TickCount + 4000; if (u == null || (!sure && (known == null || !Listed(value)))) return false;
         var k = Learn(u, value); if (k == null) return false;
-        if (!Agrees(k, lessons))                       // one of the two was a slip, and there's no telling which: neither counts, and it asks again
+        if (!Agrees(k, lessons))
         {
             var keep = lessons.FindAll(q => Agrees(k, new List<Lesson> { q })); if (keep.Count < lessons.Count) { log("mining scanner: " + (lessons.Count - keep.Count) + " earlier answers don't fit this one, dropped"); lessons = keep; SaveLessons(); } return false;
         }
         var was = lessons; var all = new List<Lesson>(was); all.Add(k); if (all.Count > 30) all.RemoveAt(0); lessons = all;
-        Taught(u.up, u.w, u.h, u.r, u.t, u.ph, u.top, u.kind); if (!TaughtSaid.StartsWith(value + " fit ")) {   // (two of its digits may look much alike there: then it's kept, and never used to tell them apart)
+        Taught(u.up, u.w, u.h, u.r, u.t, u.ph, u.top, u.kind); if (!TaughtSaid.StartsWith(value + " fit ")) {
             lessons = was; return false; }
         SaveLessons(); return true;
     }
-    // what's right of the pin, from its own size: the same strip for the same number whatever the screen
     static float[] Strip(byte[] up, int w, int h, int r, int t, float ph, float off, float dig, int top, out int W)
     {
         float k = dig * ph / LD; int x0 = r + 1; W = (int)(Math.Min(w - 2 - x0, ph * 4.5f) / k); if (W < 20) { W = 0; return null; } var a = new float[W * LH];
@@ -1639,7 +1451,6 @@ sealed class MiningScanner
         int dt = -1, db = -1; for (int y = y0; y < y1; y++) if (row[y] >= most * .3f) { if (dt < 0) dt = y; db = y; } if (dt < 0) return null;
         var k = new Lesson { value = value, kind = u.kind, tall = u.tall, ph = u.ph, R = u.R, G = u.G, B = u.B, off = (dt - u.t) / ph, dig = (db - dt + 1) / ph }; if (k.dig < .35f || k.dig > .85f) return null;
         int W, L, R; var a = Strip(u.up, w, h, u.r, u.t, ph, k.off, k.dig, u.top, out W); if (a == null || !Inked(a, W, out L, out R)) return null;
-        // where one digit ends and the next begins: the emptiest places, near enough evenly apart; a 1 may be narrow or not
         var ds = new List<int>(); for (int i = 0; i < txt.Length; i++) { if (i == txt.Length - 3) ds.Add(10); ds.Add(txt[i] - '0'); } int n = ds.Count, span = R - L + 1;
         var col = new float[W]; for (int x = 0; x < W; x++) for (int y = 3; y < 3 + LD; y++) col[x] += a[y * W + x] / LD;
         int[] cuts = null; float uni = 0, cheap = float.MaxValue;
@@ -1653,12 +1464,11 @@ sealed class MiningScanner
         if (cuts == null) return null;
         for (int i = 0; i < n; i++)
         {
-            int wide = cuts[i + 1] - cuts[i]; if (wide < 1 || (ds[i] == 10 ? wide > uni * .95f : wide > uni * (ds[i] == 1 ? 1.02f : 1.25f) || wide < uni * (ds[i] == 1 ? .3f : .68f))) return null;   // two digits in one, or half of one: cut wrongly
+            int wide = cuts[i + 1] - cuts[i]; if (wide < 1 || (ds[i] == 10 ? wide > uni * .95f : wide > uni * (ds[i] == 1 ? 1.02f : 1.25f) || wide < uni * (ds[i] == 1 ? .3f : .68f))) return null;
             var p = new Piece { d = ds[i], wide = wide, a = new float[wide * LH] };
             for (int y = 0; y < LH; y++) for (int x = 0; x < wide; x++) p.a[y * wide + x] = a[y * W + L + cuts[i] + x]; k.pieces.Add(p);
-            if (p.d == 10) { float up = 0; for (int y = 3; y < 3 + LD / 2; y++) for (int x = 0; x < wide; x++) up += p.a[y * wide + x]; if (up / (LD / 2 * wide) > .5f) return null; }   // a digit where the comma should be: not what was typed
+            if (p.d == 10) { float up = 0; for (int y = 3; y < 3 + LD / 2; y++) for (int x = 0; x < wide; x++) up += p.a[y * wide + x]; if (up / (LD / 2 * wide) > .5f) return null; }
         }
-        // the same digit twice in it has to look the same: a slip on the keypad
         for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++) if (ds[i] == ds[j] && Alike(k.pieces[i], k.pieces[j]) < .55f) return null;
         return k;
     }
@@ -1667,7 +1477,6 @@ sealed class MiningScanner
         float best = -1; for (int o = -2; o <= 2; o++) { float sa = 0, sb = 0, aa = 0, bb = 0, ab = 0; int n = 0; for (int x = 0; x < 12; x++) for (int y = 0; y < LH; y++) { int xa = p.wide / 2 - 6 + x, xb = q.wide / 2 - 6 + x + o; float a = xa < 0 || xa >= p.wide ? 0 : p.a[y * p.wide + xa], b = xb < 0 || xb >= q.wide ? 0 : q.a[y * q.wide + xb]; sa += a; sb += b; aa += a * a; bb += b * b; ab += a * b; n++; } float va = aa - sa * sa / n, vb = bb - sb * sb / n; if (va > 0 && vb > 0) best = Math.Max(best, (ab - sa * sb / n) / (float)Math.Sqrt(va * vb)); }
         return best;
     }
-    // and like that digit in earlier answers, where there are any: one that looks far more like another digit was mistyped
     static bool Agrees(Lesson k, List<Lesson> was)
     {
         foreach (var p in k.pieces)
@@ -1678,7 +1487,6 @@ sealed class MiningScanner
         return true;
     }
     public string TaughtSaid = "";
-    // the number beside this pin, by the shapes the player has named: every part of it has to be one of those, plainly, with none left over
     int Taught(byte[] up, int w, int h, int r, int t, int ph, int top, int kind)
     {
         var all = lessons; TaughtSaid = ""; if (all.Count == 0) return 0; float bestAll = 0; int won = 0, bL = 0, bR = 0, bW = 0; float[][] bT = null;
@@ -1696,7 +1504,7 @@ sealed class MiningScanner
                     if (x + p.wide > W || x < L - 3 || x > R + 2) { fit[q][x] = -9; continue; } float sf = 0, sff = 0, sx = 0;
                     for (int y = 0; y < LH; y++) for (int i = 0, g = y * W + x, m = y * p.wide; i < p.wide; i++) { float v = a[g + i]; sf += v; sff += v * v; sx += v * p.a[m + i]; }
                     float vf = sff - sf * sf / n;
-                    if (p.d == 10) { float dd = (sff - 2 * sx + stt) / n; fit[q][x] = 1 - 3 * dd; }        // the comma: nearly empty, so how far off, not how alike
+                    if (p.d == 10) { float dd = (sff - 2 * sx + stt) / n; fit[q][x] = 1 - 3 * dd; }
                     else fit[q][x] = vf < n * .004f || vt < n * .004f ? -1 : (sx - sf * st / n) / (float)Math.Sqrt(vf * vt);
                 }
             }
@@ -1719,7 +1527,6 @@ sealed class MiningScanner
             }
             if (bestAll > was) { bT = fit; bL = L; bR = R; bW = W; }
         }
-        // surely one it was shown; or, of the numbers a rock can have, the only one that fits: as well as anything does, and clearly better than the next
         var kn = known; if (won > 0 || kn == null || bT == null || bestAll < NEAR) return won;
         float one = -9, two = -9, oneLeast = 0; int pick = 0;
         foreach (int v in kn)
@@ -1741,14 +1548,11 @@ sealed class MiningScanner
     public static float NEAR = .9f, LEAST1 = .8f, CLEAR = .022f;
     public static float FIT = .94f, LEAST = .88f, SURE = .07f;
 
-    // Argo ships (MOLE) draw the scan number in a narrow face that the OCR mostly misses in a big picture (testers' MOLEs, reports
-    // #45, #52, #53 and two screenshots, 15 Dec). So the pin is looked for first, and what's right of it is
-    // read by the shapes of its digits
     Hit ByPin(byte[] px, int stride, int w, int h, Point origin, byte[] lo, float s, bool tryOcr)
     {
         var or = new bool[w * h]; var found = new List<int[]>();
-        for (int y = 0; y < h; y++) for (int x = 0, i = y * stride; x < w; x++, i += 4) { int B = px[i], G = px[i + 1], R = px[i + 2]; or[y * w + x] = (R > 150 && G > 40 && G < 215 && B < 125 && R - B > 85) || (Cool(PinHue) && Maker(R, G, B, PinHue)); }   // warm makers (Argo, Drake) here made orange pills worse: the orange check has them
-        var stack = new Stack<int>(); int near = s < 1.6f ? 3 : 2;   // the drop and its foot don't quite touch
+        for (int y = 0; y < h; y++) for (int x = 0, i = y * stride; x < w; x++, i += 4) { int B = px[i], G = px[i + 1], R = px[i + 2]; or[y * w + x] = (R > 150 && G > 40 && G < 215 && B < 125 && R - B > 85) || (Cool(PinHue) && Maker(R, G, B, PinHue)); }
+        var stack = new Stack<int>(); int near = s < 1.6f ? 3 : 2;
         for (int i0 = 0; i0 < or.Length; i0++)
         {
             if (!or[i0]) continue;
@@ -1758,11 +1562,10 @@ sealed class MiningScanner
                 int q = stack.Pop(), x = q % w, y = q / w; n++; if (part.Count < 4000) part.Add(q); l = Math.Min(l, x); r = Math.Max(r, x); t = Math.Min(t, y); b = Math.Max(b, y);
                 for (int dy = -near; dy <= near; dy++) for (int dx = -near; dx <= near; dx++) { int xx = x + dx, yy = y + dy; if (xx >= 0 && xx < w && yy >= 0 && yy < h && or[yy * w + xx]) { or[yy * w + xx] = false; stack.Push(yy * w + xx); } }
             }
-            int pw = r - l + 1, ph = b - t + 1;       // the pin: 15 x 18 at 1440p, a drop on a wide foot
+            int pw = r - l + 1, ph = b - t + 1;
             if (ph < 9 || ph > 60 || pw < ph * .65f || pw > ph * 1.25f || n < pw * ph * .3f || n > pw * ph * .85f) continue;
             int low = 0, mid = 0; foreach (int q in part) { int y = q / w; if (y > b - ph * .3f) low++; else if (y > t + ph * .45f && y < t + ph * .7f) mid++; }
             if (low < mid * 1.2f) continue;
-            // what's beside it: as tall as the pin and a bit, up to six digits and a comma long
             int x0 = r + 2, x1 = Math.Min(w, r + (int)(ph * 3.2f)), y0 = Math.Max(0, t - ph / 10), y1 = Math.Min(h, b + 1 + ph / 10), cw = x1 - x0, ch = y1 - y0; if (cw < ph || ch < 8) continue;
             int top = 0, lit = 0, ink = x1; for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) top = Math.Max(top, lo[y * w + x]);
             if (top < 110) continue;
@@ -1770,7 +1573,6 @@ sealed class MiningScanner
             if (lit < ph || lit > cw * ch * .6f) continue;
             found.Add(new[] { l, t, r, ph, n, top });
         }
-        // the most pin-sized first: 13 in a thousand of the screen's height
         float want = 37.4f / s; found.RemoveAll(p => p[3] < want * .62f || p[3] > want * 1.75f); found.Sort((p, q) => Math.Abs(Math.Log(p[3] / want)).CompareTo(Math.Abs(Math.Log(q[3] / want))));
         for (int i = 0; i < found.Count && i < 8; i++)
         {
@@ -1782,7 +1584,6 @@ sealed class MiningScanner
         return null;
     }
 
-    // Argo's digits (Barlow Condensed SemiBold, the game's fonts_en.gfx), 12 x 22 with the digit 18 tall, and how wide each is
     static readonly string[] ArgoGlyphs = {
         "0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABZM74981cAAAAAACS////////gwAAADP///mTl/n//jAAAIn//3MAAHb//4kAAK7//zUAADX//64AAK///zAAADD//68AAK///zAAADD//68AAK///zAAADD//68AAK///zAAADD//68AAK///zAAADD//68AAK///zAAADD//68AAK///zAAADD//68AAK///zAAADD//68AAK7//zUAADX//64AAIn//3MAAHb//4kAADP///mTl/n//jAAAACS////////gwAAAAAAXcb498VUAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAA",
         "1AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABFe1v785AAAAAAAc3v////9QAAAAAAAo//////9QAAAAAAASmGW4//9QAAAAAAAAAACf//9QAAAAAAAAAACf//9QAAAAAAAAAACf//9QAAAAAAAAAACf//9QAAAAAAAAAACf//9QAAAAAAAAAACf//9QAAAAAAAAAACf//9QAAAAAAAAAACf//9QAAAAAAAAAACf//9QAAAAAAAAAACf//9QAAAAAAAAAACf//9QAAAAAAAAAACf//9QAAAAAAAAAACf//9QAAAAAAAAAABxv785AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
@@ -1796,7 +1597,6 @@ sealed class MiningScanner
         "9AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGdMnq3qM1AAAAAAK8///////5PQAAAFn///iXwf//zQAAAJv//3kAA9v//yAAALb//zsAAKD//0IAAL///zAAAJL//1AAALn//zYAAJn//1AAAJ7//1AAAKz//1AAAGv//7MGI/P//1AAABDr///0+////1AAAAA+6P///vD//1AAAAAADFNwOZ///1AAADJwcCsAAJ///1AAAID//3UAAKT//1AAAGr//7gACuD//zoAACH8///D1v//6QQAAAB7///////6TgAAAAAAVLrq4aM4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" };
     static readonly float[] ArgoWide = { .623f, .38f, .588f, .59f, .636f, .592f, .594f, .542f, .6f, .586f };
     static readonly float[][] Argo = Array.ConvertAll(ArgoGlyphs, g => Array.ConvertAll(Convert.FromBase64String(g.Substring(1)), b => (float)b));
-    // another face: what's right of the pin through the OCR on its own, large, a few ways. Three have to give the same number, two more than any other
     int Enlarged(byte[] lo, int w, int x0, int t, int r, int b, int ph, int top, bool far = false)
     {
         int h = lo.Length / w, x1 = Math.Min(w, r + (int)(ph * (far ? 4.6f : 3.6f))), y0 = Math.Max(0, t - ph / 10), y1 = Math.Min(h - 1, b + 1 + ph / 10), cw = x1 - x0, ch = y1 - y0; if (cw < ph || ch < 8) return 0;
@@ -1815,7 +1615,7 @@ sealed class MiningScanner
             }
             var res = Ocr(o, W, H); var m = Num.Match(res.Text); if (!m.Success && known != null) { m = Loose.Match(res.Text); if (m.Success && !Listed(int.Parse(m.Groups[1].Value + m.Groups[2].Value))) continue; } if (!m.Success) continue;
             float from = float.MaxValue; foreach (var ln in res.Lines) foreach (var wd in ln.Words) from = Math.Min(from, (float)wd.BoundingRect.X);
-            if (from - pad - (ink - x0) * sx > tall * .35f) continue;      // it begins further along than the number does
+            if (from - pad - (ink - x0) * sx > tall * .35f) continue;
             int v1 = int.Parse(m.Groups[1].Value + m.Groups[2].Value), n; if (v1 < 1000) continue;
             votes.TryGetValue(v1, out n); votes[v1] = n + 1; most = next = 0;
             foreach (var e in votes) if (e.Value > most) { next = most; most = e.Value; won = e.Key; } else next = Math.Max(next, e.Value);
@@ -1823,16 +1623,14 @@ sealed class MiningScanner
         return most >= 3 && most - next >= 2 ? won : 0;
     }
 
-    public float NarrowFit;                         // how well its digits fitted that face
-    public string NarrowSaid = "";                  // what it made of the last one, for testing
-    // the number right of a pin this tall, by the shapes of its digits: each has its own width, and there's a comma before the last
-    // three. The run of digits that fits best, if it fits well, no digit could as well be another, and nothing is left over beside it
+    public float NarrowFit;
+    public string NarrowSaid = "";
     int Narrow(byte[] lo, int w, int h, int x0, int t, int ph, int top)
     {
         const float SURE1 = .015f; const int TH = 18, GW = 12, GH = 22, YR = 3; float bestAll = 0, partly = 0; int won = 0; string said = "nothing";
         foreach (float f in new[] { .57f, .54f, .6f })
         {
-            if (f != .57f && Math.Max(bestAll, partly) < .55f) break;       // nothing like a number at the likeliest size
+            if (f != .57f && Math.Max(bestAll, partly) < .55f) break;
             float k = ph * f / TH, cy = t + ph * .5f + ph * .055f; int W = (int)(Math.Min(w - 1 - x0, ph * 3.2f) / k), H = GH + 2 * YR; if (W < 30) continue;
             var a = new float[W * H];
             for (int y = 0; y < H; y++) for (int x = 0; x < W; x++)
@@ -1841,7 +1639,6 @@ sealed class MiningScanner
                 int xn = xa + 1 < w ? 1 : 0, yn = ya + 1 < h ? w : 0;
                 a[y * W + x] = (lo[i] * (1 - wx) + lo[i + xn] * wx) * (1 - wy) + (lo[i + yn] * (1 - wx) + lo[i + yn + xn] * wx) * wy;
             }
-            // the shapes as soft as this screen draws them
             float sg = Math.Max(.35f, (1 / k - 1) * .42f); int sn = (int)Math.Ceiling(sg * 2.5f); var T = new float[10][];
             for (int d = 0; d < 10; d++)
             {
@@ -1850,7 +1647,7 @@ sealed class MiningScanner
             }
             for (int dy = 0; dy <= 2 * YR; dy++)
             {
-                var fit = new float[10, W];          // how well each digit fits with its middle here
+                var fit = new float[10, W];
                 for (int d = 0; d < 10; d++) { int c = (int)Math.Ceiling(ArgoWide[d] * TH / 2); for (int x = 0; x < W; x++)
                 {
                     float sf = 0, sff = 0, st = 0, stt = 0, s = 0; int n = 0;
@@ -1876,7 +1673,6 @@ sealed class MiningScanner
                         for (int d2 = 0; d2 < 10; d2++) if (d2 != d) for (int j = -2; j <= 2; j++) if (x + j >= 0 && x + j < W) sure = Math.Min(sure, fit[d, x] - fit[d2, x + j]);
                         int p = from[i, x, d]; x = p / 10; d = p % 10;
                     }
-                    // anything beside it that's as tall as a digit's half: it was cut short
                     int L = (int)(lx - ArgoWide[ld] * TH / 2) - 1, R = (int)(rx + ArgoWide[rd] * TH / 2) + 1; bool extra = false;
                     for (int x = Math.Max(0, L - 8); x < Math.Min(W, R + 9); x++) { if (x >= L && x <= R) continue; int n = 0; for (int y = YR + 2; y < YR + 2 + TH; y++) if (a[y * W + x] > top * .55f) n++; if (n >= 8) extra = true; }
                     if (extra) { if (bestAll == 0) said = txt + " with more beside it"; partly = Math.Max(partly, b); continue; }
@@ -1888,7 +1684,6 @@ sealed class MiningScanner
         NarrowSaid = said; NarrowFit = bestAll; return won;
     }
 
-    // the most colourful pixel where the pin should be, as R,G,B and its hue: if HDR, a colour filter or a ship maker moves it, this says where to
     static string Orangest(byte[] px, int stride, int w, int h, Rectangle n)
     {
         int bh = Math.Max(6, n.Height);
@@ -1905,7 +1700,6 @@ sealed class MiningScanner
     }
 
     public static int HueOf(int R, int G, int B) { return Hue(R, G, B); }
-    // 0-359
     static int Hue(int R, int G, int B)
     {
         int mx = Math.Max(R, Math.Max(G, B)), mn = Math.Min(R, Math.Min(G, B)), d = mx - mn; if (d == 0) return 0;
@@ -1913,11 +1707,8 @@ sealed class MiningScanner
         return ((int)Math.Round(hh * 60) + 360) % 360;
     }
 
-    // not orange or red (MISC's yellow, 46, counts as cool here)
     static bool Cool(int hue) { return hue >= 40 && hue <= 330; }
 
-    // the ship maker's pin colour: bright, plainly coloured (white chat text isn't) and within 25 degrees of the maker's hue. Measured in
-    // 5.0 (22 Dec): the pin sits 10-15 degrees off the game files' colour (MISC 46 -> 56, Anvil 166 -> 176, Gatac's labels 266 -> 252)
     static bool Maker(int R, int G, int B, int hue)
     {
         if (hue < 0) return false;
@@ -1927,7 +1718,6 @@ sealed class MiningScanner
         return d <= 25;
     }
 
-    // something white and half as tall as a digit just left of the number: a first 1 the OCR left out (16,364 read as 6,364)
     static bool Before(byte[] lo, int w, int h, Rectangle n)
     {
         int y0 = Math.Max(0, n.Top), y1 = Math.Min(h, n.Bottom), tall = Math.Max(6, n.Height);
@@ -1935,7 +1725,6 @@ sealed class MiningScanner
         return false;
     }
 
-    // orange (or the ship maker's colour) pixels just left of the number: the scan's pin icon
     static int Pin(byte[] px, int stride, int w, int h, Rectangle n, int hue)
     {
         int bh = Math.Max(6, n.Height);
@@ -1961,14 +1750,12 @@ sealed class MiningScanner
     }
 }
 
-// The lists, read again and again, into one answer. The rock's: each number counts once it has been read the same twice (the
-// commonest if they differ), and "?" until then. The hold's changes as it fills, so two looks running have to agree.
 sealed class ListVotes
 {
     readonly Dictionary<string, Dictionary<string, int>> votes = new Dictionary<string, Dictionary<string, int>>();
-    string[] was; string[] hold;                    // the hold: used, then name, quality, amount for each row
+    string[] was; string[] hold;
     string said = ""; int saidAt;
-    public bool Done;                               // every one of the rock's numbers is sure
+    public bool Done;
     public void NewRock() { votes.Clear(); Done = false; }
     static bool Blank(string s) { return s == "" || s == "?"; }
     void Vote(string k, string v) { if (Blank(v)) return; Dictionary<string, int> d; if (!votes.TryGetValue(k, out d)) votes[k] = d = new Dictionary<string, int>(); int n; d.TryGetValue(v, out n); d[v] = n + 1; }
@@ -1978,19 +1765,15 @@ sealed class ListVotes
         foreach (var e in d) if (e.Value > n) { n = e.Value; b = e.Key; }
         return b;
     }
-    // How big the hold is: the same from one look to the next, so it's the size read most often, never the latest one. Old looks fade,
-    // so another ship's hold takes over
     readonly Dictionary<string, float> caps = new Dictionary<string, float>();
     string cap = "";
     string Cap(string used)
     {
         string b = ""; float n = 1.5f, v; foreach (var e in caps) if (e.Value > n && Val(e.Key) >= Val(used)) { n = e.Value; b = e.Key; }
-        if (b != cap && cap != "" && Val(cap) >= Val(used) && caps.TryGetValue(cap, out v) && v * 1.5f > n) b = cap;      // near enough a tie: the one it had
+        if (b != cap && cap != "" && Val(cap) >= Val(used) && caps.TryGetValue(cap, out v) && v * 1.5f > n) b = cap;
         if (b != "") cap = b;
         return b;
     }
-    // the sizes a hold can be: Golem 2 pods of 16 or 20, Prospector and Hyun up to 4 of 8 or 15, MOLE up to 8 of 12 or 15
-    // (cargo_shipmining_pod_*.json, 4.x files, 15 Dec; run again if a patch adds a mining ship or a pod)
     public static readonly HashSet<string> Sizes = AllSizes();
     static HashSet<string> AllSizes()
     {
@@ -2000,8 +1783,6 @@ sealed class ListVotes
         return s;
     }
     static double Val(string s) { double d; return double.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d) ? d : -1; }
-    // the total against the rows under it (the game lists the top five): it can't be less than they come to, and with fewer
-    // than five it's the same
     public static bool Adds(RockReader.Lists L)
     {
         double used = Val(L.used), sum = 0; if (used < 0) return false; if (L.cargo == "") return true;
@@ -2010,7 +1791,6 @@ sealed class ListVotes
         return used > sum - .06 && (!all || rows.Length >= 5 || used < sum + .06);
     }
     static string[] Cells(RockReader.Lists L) { return (L.used + (L.cargo == "" ? "" : "," + L.cargo.Replace('|', ','))).Split(','); }
-    // two looks at the hold as one, or null if they don't agree (names are the page's to sort out)
     static string[] Both(string[] a, string[] b)
     {
         if (a == null || a.Length != b.Length) return null;
@@ -2023,7 +1803,6 @@ sealed class ListVotes
         }
         return o;
     }
-    // true: there's something new to say (or it's 15 s since it was said)
     public bool Add(RockReader.Lists L, bool rock)
     {
         if (rock && L.comp != "")
@@ -2036,7 +1815,7 @@ sealed class ListVotes
         if (L.used != "" && Val(L.cap) >= Val(L.used))
         {
             foreach (var k in new List<string>(caps.Keys)) caps[k] *= .97f;
-            float n; caps.TryGetValue(L.cap, out n); caps[L.cap] = n + (Sizes.Contains(L.cap) ? 1 : .1f);       // a size no ship has: only if nothing else is ever read
+            float n; caps.TryGetValue(L.cap, out n); caps[L.cap] = n + (Sizes.Contains(L.cap) ? 1 : .1f);
         }
         var now = Cells(L); var both = Both(was, now); was = now;
         if (both != null && !Blank(both[0])) hold = Both(hold, both) ?? both;
@@ -2063,23 +1842,15 @@ sealed class ListVotes
     }
 }
 
-// ------------------------------------------------------------ the refinery terminal
-// Reads the REFINEMENT CENTER screen: the station, and for each order that's PROCESSING its number, TIME REMAINING and what's
-// in it. Once over the whole screen to find the title and the cards, then each card again, enlarged: its small figures only
-// read well at that size (four screenshots at 2160, 1440 and 1080 lines, 15 Dec). A card's layout is always the same, so a
-// figure's column and row come from where it is, measured in the card's own height (PROCESSING down to TIME REMAINING).
-// Nothing else on the screen is kept: not the balance, not the name.
 sealed class RefineryReader
 {
-    public sealed class Order { public int no; public string time = "", rows = ""; }       // rows: LETTERS,quality,yield,to do,done|...
+    public sealed class Order { public int no; public string time = "", rows = ""; }
     public sealed class Look { public string place = "", why = ""; public int unread; public List<Order> orders = new List<Order>(); }
     struct Word { public string t; public float x, y, w, h; public float Mid { get { return x + w / 2; } } public float Low { get { return y + h / 2; } } }
     readonly Func<byte[], int, int, Windows.Media.Ocr.OcrResult> ocr;
     public RefineryReader(Func<byte[], int, int, Windows.Media.Ocr.OcrResult> ocr) { this.ocr = ocr; }
     public static Rectangle TitleArea(Rectangle scr) { return new Rectangle(scr.Left + (int)(scr.Width * .25), scr.Top, (int)(scr.Width * .5), (int)(scr.Height * .36)); }
 
-    // part of a picture, scaled, its greys turned round (the terminal is light on dark) and stretched -> its lines of words, in the
-    // whole picture's own pixels
     List<List<Word>> Lines(Bitmap bmp, RectangleF a, float s)
     {
         a = RectangleF.Intersect(a, new RectangleF(0, 0, bmp.Width, bmp.Height));
@@ -2130,15 +1901,11 @@ sealed class RefineryReader
         var lines = Lines(bmp, new RectangleF(0, 0, bmp.Width, bmp.Height), Math.Min(1.35f, 1440f / bmp.Height));
         Word title; if (!Title(lines, out title)) return null;
         var L = new Look(); Cards(bmp, lines, title, L);
-        // no order on it, or its small print is too soft to read at that size (report #54, 15 Dec: 1920x1080, the terminal found for
-        // minutes and no order ever read; the same as a 1080p game drawn at 720p and enlarged): the size that last worked, or one
-        // bigger size each look
         if (L.orders.Count == 0)
         {
             float s = more > 0 ? more : More[tries++ % More.Length]; var big = Lines(bmp, new RectangleF(0, 0, bmp.Width, bmp.Height), s * 1080f / bmp.Height);
             string why = L.why; Cards(bmp, big, title, L); more = L.orders.Count > 0 ? s : 0; if (L.orders.Count == 0) L.why = why + "; larger: " + L.why;
         }
-        // the station: the big letters on the title's own line, left of it (the panel leans a little, so near enough)
         float best = title.h * 3;
         foreach (var l in lines)
         {
@@ -2151,7 +1918,6 @@ sealed class RefineryReader
         return L;
     }
     static readonly float[] More = { 2f, 2.7f, 3.4f }; float more; int tries;
-    // TIME REMAINING in a line: where it starts. The small TIME goes first on a soft screen; REMAINING alone says where it would be
     static bool Left(List<Word> l, out Word time)
     {
         time = new Word();
@@ -2169,10 +1935,8 @@ sealed class RefineryReader
         foreach (var l in lines)
         {
             Word time, head = new Word(); if (!Left(l, out time)) continue; bool any = false; times++;
-            // its card's heading: the PROCESSING furthest up, straight above
             foreach (var m in lines) foreach (var w in m)
             {
-                // above its left edge (Levski), or over on the card's right (Ruin Station, report #54). The next card is .76 along
                 float D = time.Low - w.Low, u = (w.x - time.x) / Math.Max(1, D);
                 if (Is(Letters(w.t), "PROCESSING", 2) && w.y < time.y - title.h * 6 && u > -.12f && u < .6f && (!any || w.y < head.y)) { head = w; any = true; }
             }
@@ -2181,10 +1945,8 @@ sealed class RefineryReader
         }
         L.unread = unread; L.why = times + " x TIME REMAINING, " + heads + " x PROCESSING" + (unread > 0 ? ", " + unread + " found but its time not read" : "");
     }
-    // where things are on a card: across from TIME REMAINING's left edge and down from PROCESSING, as shares of its height
-    static readonly float[] Cols = { .387f, .481f, .575f, .667f };              // quality, yield, to do, done: the middle of each
+    static readonly float[] Cols = { .387f, .481f, .575f, .667f };
     const float ROW0 = .187f, ROW = .0875f; const int ROWS = 7;
-    // a card read at two sizes, as one: what either saw, and nothing where they differ
     static Order Both(Order a, Order b)
     {
         if (a == null || b == null) return a ?? b;
@@ -2204,7 +1966,6 @@ sealed class RefineryReader
     {
         float D = time.Low - head.Low; if (D < 100) return null;
         var lines = Lines(bmp, new RectangleF(time.x - D * .03f, head.y - D * .06f, D * .78f, D * 1.2f), size / D);
-        // the two marks again, at this size
         Word t2 = new Word(), h2 = new Word(); bool gotT = false, gotH = false; var tw = new List<Word>();
         foreach (var l in lines)
         {
@@ -2215,8 +1976,6 @@ sealed class RefineryReader
         }
         if (!gotT || !gotH) return null;
         float x0 = t2.x, y0 = h2.Low, d = t2.Low - h2.Low; if (d < 100) return null;
-        // it leans: the top a little to the right. And the first row is a set way under the columns' names, wherever those are
-        // (Levski .118 down, Ruin Station .150)
         float lean = (h2.x - .008f * d - t2.x) / d, row0 = ROW0; bool right = lean > .2f;
         foreach (var l in lines) foreach (var w in l)
         {
@@ -2226,7 +1985,6 @@ sealed class RefineryReader
         }
         if (right) lean = .02f;
         var o = new Order(); var name = new string[ROWS]; var num = new string[ROWS, 4];
-        // WORK ORDER 1: beside PROCESSING, or on a line of its own under it
         foreach (var l in lines) for (int i = 1; i < l.Count; i++)
         {
             if (!Is(Letters(l[i - 1].t), "ORDER", 1) || l[i].Low - y0 > d * .1f || l[i].Low - y0 < -d * .05f) continue;
@@ -2254,7 +2012,6 @@ sealed class RefineryReader
         }
         return o;
     }
-    // a figure as Windows read it: a few letters stand for digits (s2B is 528), any other letter and it isn't one
     static string Digits(string s)
     {
         var b = new System.Text.StringBuilder(); int real = 0;
@@ -2268,25 +2025,18 @@ sealed class RefineryReader
     }
 }
 
-// ------------------------------------------------------------ the rock panel
-// Reads the game's SCAN RESULTS panel - mass, resistance, instability - for MINING > BREAK. Windows' OCR finds
-// the panel by its title, which reads well; the numbers don't (on Drake ships they're drawn over the ends of their own
-// labels), so those are matched digit by digit against the game's own digits (Glyphs, from five Golem
-// screenshots, 15 Dec). What the sky adds is taken off first, and
-// the labels are orange where the numbers are white, red or green, so colour drops them.
-// White = the rock's own number; red or green = the laser you have out is already counted in it.
 sealed class RockReader
 {
     public sealed class Rock
     {
-        public bool extract;                        // the ship is in Extraction Mode: pulling pieces in, not breaking
-        public int mass, res = -1, side;            // side: the resistance's colour - 0 white, 1 red (worse), -1 green (better)
-        public double inst = -1; public string name = ""; public Rectangle head; public float score, sure, tint; public int looks = 1;   // tint: how much redder than green the resistance is; looks: how many of the two gave these numbers
+        public bool extract;
+        public int mass, res = -1, side;
+        public double inst = -1; public string name = ""; public Rectangle head; public float score, sure, tint; public int looks = 1;
         public bool Same(Rock o) { return o != null && o.mass == mass && o.res == res && o.side == side; }
     }
-    const int HW = 260;                             // the panel's title is scaled to this many pixels wide; everything is measured in it
-    const int GW = 15, GH = 21;                     // one digit's box at that scale
-    const float SURE = .02f;                        // how far ahead of the next likeliest digit each one must be (60 test pictures, 15 Dec: 54 read, none wrong)
+    const int HW = 260;
+    const int GW = 15, GH = 21;
+    const float SURE = .02f;
     static readonly string[] Glyphs = {
         "0AQEIFyg0PD46LRwPCAQCAgspU3qWo6WhjGY4FAYFCSxmn8be5uXj1bKBRBQEHmWu2+fp5+jq69/EhzYIPJrS6OXRws7h6eTesmEaTbfk6NKfibDW5OPnzYg0UsDp47dsYqrc5OTq2p9CUsXs365qccDn6OXn2qdGUcbr3LKDltTt6ePk2ahGU8Xs4MGpvd/p493g16dDU8Ts5c/F1uLc0NXg16hCUcLp5t3c5uLDr8nj3a9HT8Pm4uLl6tWZgbrl5LNITsXo4+Tm4bluY7Xn4rJJTMXs5ePk1JdPXbrr369JRLjo6OLhy5FkgMnt3qQ9Mpra7Ojl2Lakut3rzoUnHGy65erq5dra5OjdrloQCDh+udbg39vd3NCubygCAhQ5aJKnq6uro41jKgcAAAQQIjxMU1VSSDUaBAAA",
         "1AQABDCItMDExKxwIAwMCAQAGMnKXoqCdj2QnCQQDAQAQVLfe5ODf1Z1ACwMCAAAQXMPm6Ofq57dRDgMDAQEKOoWkutjo579VDwMDAQICES5Hdr3h5cBZEgQEAQAAAgsSRKjf5L9YEQYGAAABAQEFN6Pj6cFXDwUFAAAAAQIENaLi6cRaEQQHAQAAAQEDMqLh6MVcEgUFAgEAAAACM6Li6cVcEgUDAQEBAQADMqHh6cZcEQQEAQAAAQECL57h6MdbEQQDAQAAAQECLpzg6MVbEgQDAAABAgMELZvf6cZdEQMDAQABAgUFLZrg6shdDwICAAAAAgUGKpjg6sdbDwICAQAAAQQFKJTg68RbEQMDAgAAAAEDIn7M3rFQDwICAgAAAAAAEk2NoHUtBgABAQAAAAAABRkyOigNAQAC",
@@ -2299,8 +2049,6 @@ sealed class RockReader
         "8AQQJHDE+R0hEPSsQBAIBBA80aZissrGvp4lVIwcCDS13tt3o5+Xm5M+gXxsFG2a24e7q4dzh5+bRn0MNLpXS5+fFpZ2rxN7gxW0hPrLd5NKFTENVitLk1YszR7/f4L9WDwUbYsrj2pk8QrXb4clyLiM4e9Lm2pU4N6DW5dyrgXiKtOHn0oApJIHN7O/h1NTb4+rlw2IZHnbK7O7n4eLm6efhv1oXJ4XO6ejYyMXM2eTjx2seN6PW596uf25/qdjk1oovQrPd5st1MR40dcjg2pw8QrPe5clqIA4ka8fg3KFAOaHX5tqZXkxgl9Xk3Jk4K4HI5+jNsaqyy+ThyHonFVKp3+zo4eDg5OfVqFIWByRrsdrj39ve39SubiMFBQ4rWYaZoKKhnIZbKQwBAwMJFSk2PT88NSUQBAAB",
         "9AQUOHjdJTklORi4XBwECAwo2X4aeq6uplnRJJQoAEzKBttDX29zY0cedYBwELW2y3evs6OHk6OLPljoVP5jM7PDKsKq3zOTftmcoTLfb7ttsMDRLhtvmyYw5U7/a6c5CAAcaaOHz1pY5U7vW6dE/AAISY9/w1p07U7jX69RHChAnctnw26E6RZ7M5taEW2d+reTx2aA6M3i+4+XXzcrT4Ozt1qA+HFCv4uzs5tzi6fDx26M+DCxomL3IycXG0OPs2aE9CBgvUn+JjYuIntHm2aI9BSVUdH9TODM5b87n16A7FEeTt6d1UUNTjtrs05I6JFeq1NLLu6q60+juynUpF0Ch2OXp4t7n6+notkkRBiZtqNDe39nk5NazdCgFAhAmTH+bpqOnnoldMA0CAwcIFS47QkI7LyMaDQQG",
         "%Oj0zHwoDAwIAAAcQFhMHs7afeD0VCAcEDj5uel4p7OjgxY09DwcPPJHMyZpI4dTd3rpoHggpeMrp1pc6qI203Ml9LhBMq+PivGwXaUaO1tOIOyt40OjTkzYDVS+A0tmSTlqs4+O3XBIBdFOU19qdbYjP6dKOLAUCs6LG49mrkrLg4bNfGQ0O5N/l48uvstDf1p5aUF9i3trSwqupx93YzKiWtMnMi4yBdYKs3OXWwLbP4unqHSIkNnrC5ePNrrnk49LHBAcVRKLa38ymjbPizI9vBQglb8vq2KRvbrPguF4yBw9JpOPmw3E9XLLiuGA2Cip70OrWmTYeVLDlx4tvFlWt5uu+ZhIOQ6Lj3sa+HWu839KPNgcDJ3rC3eTiFEmCl4JHEQMBCTVtmLO3BRgrMCILAgIBAQYcNEpO" };
-    // 5.0's digits (Grom's MOLE and Golem, 20 Dec: averaged from the readings that were right; its 0 has a stroke through it, which
-    // 4.x's 8 matched as well as 4.x's 0 did). No 9 was on screen: 4.x's stands in
     static readonly string[] Glyphs5 = {
         "%j5GJcEAeBQAIIUNjdFs20tPLrXNBFAkURoaqs49W+PTx2qZrKRgkbsjk2q9r9e3x6s2TRDxdoeXx2p5U6d7s9eq1YGSb0ff00YEyvK/Z9u7DfYnD5/rnsFUYmonK9fDRnq/j+PjUjjQHvK3Y9e7cwM3v9uarZi4U4djp9Ovk3Ob58taRUzsw8fHz7d/g5/D47NOulpKO397Zz8rX7fX06dnU2uHhhYOCkLnb8/bt5eLo8PLvLy87Zrzr+/Pd3Ojy8uPbExxAfM/3/eO4xOjx4LOkCh5epuT8+M6QqePowoN5CyuCzfX44a1rkd7lvY+OIlWx8f/ntYBKf9nr1L2+Q4rU/PjOiFczbs3u593dTJPS7duoXTQgUqba7ezoQn22yat1LxMTL2er2d7ZJ0lrdF48EQMFEzRhh42J",
         "0AQkiQVdpcHBrYEosEAQACyZUhaW1vL+8sJZoOhkHI1aSyebt8PPz7NmscjkVR4/I6/by8/b5+fHZqF4pZb3t+vTg3ur1/Pvyz4JBeNH3+t+vrtbx+/z23ZxXhd38+dCRls/x+vz35atliN/8+NOeqt/4/Pnz469nieD899u2xOr9/fr05LBmid76+OfX3fL9+/j25q9giNz8/vXq7PX28/P06K9ch9v9//ry7/Dn4ury6LFdi9/+/vv28eXQz+Ly67Nei+D///z46862weHz7bNdhtz9/vz24LCdvOT27K5YetH2+vb15Lqrzu7356FNZ73t+fj07dzY6/f33Iw7TJXL7/fz7u3v8/Ljt2opJ1uY0err6evr6Nm1fkIYDSldk7K8vsHAuKF3RyENAg4nRFlkaWtqY1Q7IhAH",
@@ -2314,7 +2062,7 @@ sealed class RockReader
         "8AQgUKkxcYmBbTTwqGggAAxlKfrLGyMK7tK2EWykEDDeBvOv7+u/h4ePCllEdJmO66Pj9/Pn29vPhwoJKRYrd+/rw497g7fnuzqR0Zqrp8/HSqqOq0vHq2ryce73v8uy+hn+LwvDw5syyfsTy+O7Fj4iWxfP269S8Z67p+fPYtLG72fT37sOgQ4/g/fru4OHm8fj37ap4OIng//318vX5+fbz6q+DO4vg/vbl6u3s8PPl0LmWVKbp/PXgwb7I3vXy5rubar7w+e/HiH6Pwvj1576gcMPx+O65aVhqr/f57sSka73w+fG+bVprsfj78MOgUJrk++3Xtq652/Hu5K+BN3bM8e/k3ubv9+zh0ZFbIk+cze748/P09vLUsl8iES1nl8LT1tTRzsWifDMGBRQpPFBcZmdiXVVFNREC" };
     static readonly List<KeyValuePair<char, float[]>> Glyph = Load(Glyphs), Glyph5 = Both();
     static List<KeyValuePair<char, float[]>> Both() { var l = Load(Glyphs5); foreach (var g in Load(Glyphs)) if (!l.Exists(h => h.Key == g.Key)) l.Add(g); return l; }
-    public string Why = "";                         // what stopped it, for the log (never any text off the screen)
+    public string Why = "";
     Func<byte[], int, int, Windows.Media.Ocr.OcrResult> ocr;
     public RockReader(Func<byte[], int, int, Windows.Media.Ocr.OcrResult> ocr) { this.ocr = ocr; }
 
@@ -2329,7 +2077,6 @@ sealed class RockReader
         }
         return l;
     }
-    // the digits as a screen this size shows them: shrunk to its pixels and back (a 1080p panel is a third of HW)
     List<KeyValuePair<char, float[]>> soft; int softW = -1; bool soft5;
     void Soften(int width, bool v5 = false)
     {
@@ -2348,35 +2095,25 @@ sealed class RockReader
         }
     }
 
-    // a picture of (part of) the game's screen -> the rock, or null. screenH: the whole screen's height
     public Rock Read(Bitmap bmp, Point origin, int screenH)
     {
         int w = bmp.Width, h = bmp.Height, st;
         var lk = bmp.LockBits(new Rectangle(0, 0, w, h), System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
         st = lk.Stride; var px = new byte[st * h]; Marshal.Copy(lk.Scan0, px, 0, px.Length); bmp.UnlockBits(lk);
-        // a narrow title can be missed at one size and read at another: a small picture (following it) is tried at three; the big
-        // one while searching takes turns
         string name; Rectangle head = Rectangle.Empty; name = "";
-        // (and minus: stretched, with its greys kept - a 1080p title is 50 pixels of mush otherwise)
-        // 5.0 draws the title green on Argo ships (Grom's MOLE, 20 Dec): a small picture tries the other colour when its own finds
-        // nothing; the big one takes turns, the colour the title was last seen in twice as often
         bool small = h < screenH * .5f; int n0 = searches++;
         foreach (int ch in small ? new[] { chan, 3 - chan } : new[] { n0 % 4 == 3 ? 3 - chan : chan })
         {
             foreach (float m in small ? new[] { 1f, -1f, -1.3f, 1.35f } : n0 % 2 == 0 ? new[] { 1f } : new[] { -1f }) { head = Title(px, st, w, h, screenH, out name, Math.Abs(m), m < 0, ch);
-                // stretched, an ordinary title comes out a pixel or two wide, and the hold's rows with it: the plain look measures those
                 if (m < 0 && head.Width >= 8 * head.Height && !head.IsEmpty) { string n1; var u = under; var uf = underF; var plain = Title(px, st, w, h, screenH, out n1, 1f, false, ch); if (plain.IsEmpty) { under = u; underF = uf; } else { head = plain; name = n1; } }
                 if (!head.IsEmpty || !Cargo.IsEmpty) break; }
             if (!head.IsEmpty) { chan = ch; break; }
             if (!Cargo.IsEmpty) break;
         }
         if (head.IsEmpty) { Why = "no SCAN RESULTS panel"; return null; }
-        // the layout last read goes first (a 4.x panel's labels can look like 5.0's, and the 5.0 try costs ~150 ms)
         Rock k5 = null; string why5 = "";
         if (!old) { k5 = Read5(px, st, w, h, head); why5 = Why; if (k5 != null) V5 = true; }
         if (k5 != null) { k5.name = Name5(k5.head); k5.head = new Rectangle(k5.head.X + origin.X, k5.head.Y + origin.Y, k5.head.Width, k5.head.Height); return k5; }
-        // Everything's measured in the title's width, as the wide face most ships have draws it. Argo's (the MOLE) is narrow, so
-        // there the same panel is 1.69 of its title across
         Rock k = null; loose = head.Width < 8 * head.Height;
         if (loose)
         {
@@ -2385,15 +2122,14 @@ sealed class RockReader
             {
                 int W = (int)Math.Round(head.Width * r); var t = new Rectangle(head.X + (int)Math.Round(W * .016f), head.Y, W, head.Height);
                 var k1 = Numbers(px, st, w, h, t); if (why == "") why = Why;
-                if (k1 != null) { k = k1; k.head = t; break; }       // 1.69 puts the lists' rows where they are, so it goes first
+                if (k1 != null) { k = k1; k.head = t; break; }
             }
             if (k == null) Why = why; else Why = "";
         }
         if (k == null) { k = Numbers(px, st, w, h, head); if (k != null) k.head = head; }
         if (k == null && old) { k5 = Read5(px, st, w, h, head); if (k5 != null) { old = false; V5 = true; k5.name = Name5(k5.head); k5.head = new Rectangle(k5.head.X + origin.X, k5.head.Y + origin.Y, k5.head.Width, k5.head.Height); return k5; } why5 = Why; }
-        if (k == null) { if (why5 != "") Why = why5; return null; }      // a 5.0 panel's reason, when its rows were there
+        if (k == null) { if (why5 != "") Why = why5; return null; }
         old = true; V5 = false;
-        // the line straight under the title is the rock's name
         head = k.head;
         foreach (var e in under)
             if (e.Value.Top > head.Bottom && e.Value.Top < head.Bottom + head.Width * .3 && Math.Abs(e.Value.Left - head.Left) < head.Width * .2 && e.Key.Length >= 4) { name = e.Key.Length > 24 ? e.Key.Substring(0, 24) : e.Key; break; }
@@ -2401,16 +2137,12 @@ sealed class RockReader
         return k;
     }
 
-    // ---- 5.0 (LIVE from 19 Dec 2026; Grom's MOLE and Golem shots, 20 Dec): the labels down the left, each number right-aligned
-    // well away from its label, a plainer face, and Argo's title green. The rows are where the OCR found MASS, RESISTANCE and
-    // INSTABILITY (their letters' height sets the scale); the numbers are matched to the same digit shapes, which 5.0 draws
-    // narrower: about 0.68 of their height from one digit to the next, not 0.8
-    public bool V5;                                 // the last rock came off a 5.0 panel
-    bool old;                                       // the last one read was a 4.x panel: that layout is tried first
+    public bool V5;
+    bool old;
     float[] lastGF;
-    float v5Lx, v5Y2, v5kx, v5ky;                   // the labels' left and the INSTABILITY row's middle, from the title's top left; the scale its digits were read at                                 // the scale a 5.0 panel was last read at (of the rows' spacing; across)
-    int chan = 2;                                   // the colour the title was last found in: 2 red, 1 green
-    float row5H, row5D; int row5Top;                // that panel: its letters' height, the rows' spacing, the MASS label's top (picture pixels)
+    float v5Lx, v5Y2, v5kx, v5ky;
+    int chan = 2;
+    float row5H, row5D; int row5Top;
     Rock Read5(byte[] px, int st, int w, int h, Rectangle t)
     {
         Why = ""; var lab = new RectangleF[3]; string[] want = { "MASS", "RESISTANCE", "INSTABILITY" }; int[] tol = { 1, 3, 4 };
@@ -2421,38 +2153,33 @@ sealed class RockReader
             for (int i = 0; i < 3; i++)
             {
                 string u = kk.Length > want[i].Length ? kk.Substring(0, want[i].Length) : kk;
-                bool like = u.Length >= 3 && Near(u, want[i], tol[i]) || i == 0 && kk.Length >= 3 && kk.Length <= 4 && kk.EndsWith("SS") || i == 1 && kk.Length >= 8 && kk.StartsWith("RES") || i == 2 && kk.Length >= 6 && (kk.Contains("STAB") || kk.EndsWith("TY"));   // the OCR's "NSS", "RES8TCE", "STEUTY"
+                bool like = u.Length >= 3 && Near(u, want[i], tol[i]) || i == 0 && kk.Length >= 3 && kk.Length <= 4 && kk.EndsWith("SS") || i == 1 && kk.Length >= 8 && kk.StartsWith("RES") || i == 2 && kk.Length >= 6 && (kk.Contains("STAB") || kk.EndsWith("TY"));
                 if (lab[i].IsEmpty && like) { lab[i] = r; break; }
             }
         }
         int got = 0; foreach (var r in lab) if (!r.IsEmpty) got++;
-        if (got < 2) return null;                   // not a 5.0 panel (or not enough of one)
-        Func<RectangleF, float> cy = r => r.Top + r.Height / 2f;      // (unrounded: at 1080p a letter is 8 pixels high)
+        if (got < 2) return null;
+        Func<RectangleF, float> cy = r => r.Top + r.Height / 2f;
         var hs = new List<float>(); foreach (var r in lab) if (!r.IsEmpty) hs.Add(r.Height); hs.Sort(); float H = hs.Count == 2 ? (hs[0] + hs[1]) / 2 : hs[1];
-        // the rows are evenly spaced: one the OCR missed is put where it must be
         int a0 = !lab[0].IsEmpty ? 0 : 1, a1 = !lab[2].IsEmpty ? 2 : 1; float d = (cy(lab[a1]) - cy(lab[a0])) / (a1 - a0);
         if (H < 5 || d < H * 1.3f || d > H * 3.5f) { Why = "panel seen, its rows not found"; return null; }
         float lx = 1e9f; foreach (var r in lab) if (!r.IsEmpty) lx = Math.Min(lx, r.Left);
         var ys = new float[3]; for (int i = 0; i < 3; i++) ys[i] = !lab[i].IsEmpty ? cy(lab[i]) : cy(lab[a0]) + (i - a0) * d;
         float[] len = { 3.9f, 7.6f, 7.4f }; var ends = new float[3]; for (int i = 0; i < 3; i++) ends[i] = !lab[i].IsEmpty ? lab[i].Right : lx + H * len[i];
         if (lab[0].IsEmpty) lab[0] = new RectangleF(lx, ys[0] - H / 2, H * len[0], H);
-        float L0 = lx + H * 3f, far = lx + H * 24f;     // the numbers end about 19 letter-heights from the labels' left
-        // (the digits are 0.82 of their height from one to the next, as wide as 4.x's: .68 x 1.2)
-        // the scale: the digits are 0.425 of the rows' spacing high (Grom's four shots at 1080, 1440 and 2160: 0.40 to 0.45; the
-        // labels' OCR boxes are a pixel or two out either way, the spacing between their middles isn't), and the one that reads
-        // the mass best around that
+        float L0 = lx + H * 3f, far = lx + H * 24f;
         PW = 640; float G = 1, F = 0, bs = 0, Hd = .425f * d;
         var tries = new List<float[]> { new[] { 1f, 1.2f }, new[] { .94f, 1.2f }, new[] { 1.06f, 1.2f }, new[] { 1f, 1.34f }, new[] { 1f, 1.06f } };
-        if (lastGF != null) tries.Insert(0, lastGF);            // following a rock: the scale that read it last, and no more if that's clear
+        if (lastGF != null) tries.Insert(0, lastGF);
         foreach (var gf in tries)
         {
-            float g = gf[0], f = gf[1]; if (gf != lastGF && lastGF != null && bs > .9f) break;   // (score .85 and well ahead)
+            float g = gf[0], f = gf[1]; if (gf != lastGF && lastGF != null && bs > .9f) break;
             float ky = Hd * g / 19f, kx = Hd * g * .68f * f / 15.2f; PH = (int)((ys[2] - ys[0]) / ky) + 56; Soften((int)(HW * ky), true);
             var c = PanelAt(px, st, w, h, L0, ys[0] - 28 * ky, kx, ky); var a = Ink(c); var one = new float[a.Length]; for (int i = 0; i < one.Length; i++) one[i] = 1;
             int xm = Math.Max(0, (int)((ends[0] - L0) / kx)), xz = (int)((far - L0) / kx);
             float s1, u1; List<int> x1; string m = Row(a, one, Mid(a, 28, xm, xz), xm, xz, out s1, out x1, out u1); m = Whole(m, ref s1, ref u1, x1);
             int mass; if (m.Length < 1 || m.Length > 7 || !int.TryParse(m, out mass) || mass < 1) continue;
-            if (s1 + Math.Min(u1, .05f) > bs) { bs = s1 + Math.Min(u1, .05f); G = g; F = f; }      // (how sure is for the two looks below to settle: a red number on the laser's red glow reads better in red alone)
+            if (s1 + Math.Min(u1, .05f) > bs) { bs = s1 + Math.Min(u1, .05f); G = g; F = f; }
         }
         if (bs == 0) { lastGF = null; Why = "panel seen, mass not read"; return null; }
         lastGF = new[] { G, F };
@@ -2468,8 +2195,6 @@ sealed class RockReader
         if (A == null) B.inst = -1; else if (B != null && B.inst >= 0 && B.inst != A.inst) A.inst = -1;
         if (A != null && B != null) { A.looks = 2; A.sure = Math.Max(A.sure, B.sure); }
         var k = A ?? B; Why = "";
-        // what the rest of the scanner measures from - following it, the lists, the mode line - is the 4.x title's size: about as
-        // wide as the panel is here
         k.head = new Rectangle(t.Left, t.Top, (int)Math.Round(H * 19), t.Height);
         row5H = H; row5D = d; row5Top = (int)lab[0].Top; v5Lx = lx - t.Left; v5Y2 = ys[2] - t.Top; v5kx = KX; v5ky = KY;
         return k;
@@ -2480,13 +2205,12 @@ sealed class RockReader
         float s1, s2, s3, u1, u2, u3; List<int> x1, x2, x3;
         string m = Row(a, one, yc[0], x0[0], xe, out s1, out x1, out u1); m = Whole(m, ref s1, ref u1, x1);
         int mass; if (m.Length < 1 || m.Length > 7 || !int.TryParse(m, out mass) || mass < 1) { Why = "panel seen, mass not read"; return null; }
-        int end = x1[x1.Count - 1];                 // the numbers end in line
+        int end = x1[x1.Count - 1];
         string r = Row(a, wt, yc[1], Math.Max(x0[1], end - (int)(4.5f * Pitch)), end + 12, out s2, out x2, out u2);
         int res; if (!r.EndsWith("%") || !int.TryParse(r.TrimEnd('%'), out res) || res > 100) { Why = "panel seen, resistance not read"; return null; }
         if (Math.Abs(x2[x2.Count - 1] - end) > 10) { Why = "panel seen, resistance cut off"; return null; }
         if (Math.Min(u1, u2) < SURE) { Why = "panel seen, a digit could be either of two"; return null; }
         var k = new Rock { mass = mass, res = res, score = Math.Min(s1, s2), sure = Math.Min(u1, u2) };
-        // the instability: the last number on its row (a laser's +10% can stand before it)
         string n = Row(a, wt, yc[2], Math.Max(x0[2], end - (int)(5.6f * Pitch)), end + 8, out s3, out x3, out u3); double dd;
         if (s3 >= .72f && u3 >= .03f && n.IndexOf('.') == n.Length - 3 && n.Length >= 4 && Math.Abs(x3[x3.Count - 1] - end) <= 6 && double.TryParse(n, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out dd)) k.inst = dd;
         float R = 0, G = 0, B = 0, q = 0;
@@ -2494,8 +2218,6 @@ sealed class RockReader
         if (q > 0) k.tint = (R - G) / q; if (q > 0) k.side = R / q - G / q > 51 ? 1 : G / q - R / q > 45 ? -1 : 0;
         Why = ""; return k;
     }
-    // the middle of the number on a row, from where its ink is: the labels' OCR boxes can sit a few pixels off (Grom's turret,
-    // 4 px low in one picture of the panel)
     int Mid(float[] a, int yc, int x0, int xe)
     {
         const int SP = 16; var rows = new int[2 * SP + 1]; int top = 0, ti = -1;
@@ -2504,7 +2226,6 @@ sealed class RockReader
         int lo = ti, hi = ti; while (lo > 0 && rows[lo - 1] * 4 >= top) lo--; while (hi < 2 * SP && rows[hi + 1] * 4 >= top) hi++;
         int m = yc - SP + (lo + hi) / 2; return Math.Abs(m - yc) <= 12 ? m : yc;
     }
-    // a mass is a whole number: one digit after a gap is the pointer beside it (Grom's turret, 20 Dec: "28650 <" read as 28650.4)
     string Whole(string m, ref float s, ref float u, List<int> at)
     {
         int i = m.IndexOf('.'); if (i < 0) return m;
@@ -2512,7 +2233,6 @@ sealed class RockReader
         s = 1; u = 1; for (int j = 0; j < at.Count - 1; j++) { s = Math.Min(s, rowS[j]); u = Math.Min(u, rowU[j]); }
         at.RemoveAt(at.Count - 1); return m.Substring(0, i);
     }
-    // the rock's name: the line between the title and MASS
     string Name5(Rectangle head)
     {
         foreach (var e in under)
@@ -2520,32 +2240,24 @@ sealed class RockReader
         return "";
     }
 
-    // ---- the lists under the numbers: what the rock is made of, and what's in the hold. The same layout in every
-    // shot, so each row's place is known: names by Windows' OCR (the page knows the ores and allows for a wrong letter), numbers
-    // by their shapes like the rest. A number it isn't sure of is "?". The page checks them: an ore has only eight quality
-    // values, and a rock's shares add up to 100
-    public sealed class Lists { public string scu = "", used = "", cap = "", comp = "", cargo = ""; }   // comp, cargo: rows "a,b,c|a,b,c"
-    public Rectangle Cargo;                         // the CARGO line in the last picture read, when there was no SCAN RESULTS: where that title would be
-    bool loose;                                     // a narrow title's width is a rougher measure, so the lists' rows get a little more room
-    float sure = SURE;                              // how sure Num must be
+    public sealed class Lists { public string scu = "", used = "", cap = "", comp = "", cargo = ""; }
+    public Rectangle Cargo;
+    bool loose;
+    float sure = SURE;
     string Num(float[] a, float[] one, int y, int x0, int x1, string like)
     {
         float s, u; List<int> at; string r = Row(a, one, y, x0, x1, out s, out at, out u, loose ? 10 : 7);
         return r == "" ? "" : s < .7f || u < sure || !System.Text.RegularExpressions.Regex.IsMatch(r, like) ? "?" : r;
     }
-    // seen two ways (less of red and green: best on a bright sky; green alone: best by the red boxes in the hold's list). Sure in
-    // one is enough, unless the other is sure of something else
-    float[] red;                                    // the lists' picture in red alone
+    float[] red;
     string Num(float[] a, float[] b, float[] one, int y, int x0, int x1, string like)
     {
         string p = Num(a, one, y, x0, x1, like), q = Num(b, one, y, x0, x1, like);
         bool no = p == "" || p == "?", nq = q == "" || q == "?";
-        // neither: Argo's orange has little green in it, so there they stand out in red
         if (no && nq && loose && red != null) { string z = Num(red, one, y, x0, x1, like); if (z != "" && z != "?") return z; }
         return no && nq ? (p == "" ? q : p) : no ? q : nq || p == q ? p : "?";
     }
-    // one line of the panel through the OCR on its own, three times the size, dark on light: its words run together
-    string Strip(float[] v, int top, int bottom, int from, int blank = 0)      // blank: nothing left of this is looked at
+    string Strip(float[] v, int top, int bottom, int from, int blank = 0)
     {
         int W = PW * 3, H = (bottom - top) * 3; var o = new byte[W * H];
         for (int Y = 0; Y < H; Y++) for (int X = 0; X < W; X++)
@@ -2559,9 +2271,6 @@ sealed class RockReader
         words.Sort((p, q) => p.Key.CompareTo(q.Key)); foreach (var e in words) s += e.Value;
         return s;
     }
-    // How big the rock is, in SCU. Under 1 SCU the game writes thousandths: "583.45 mSCU". That's wider, so its digits sit further left, up against the end of COMPOSITION;
-    // in the least of the three colours the orange label all but goes and the white figure stays. Which of the two it is, the mass
-    // says: they're a thousand times apart, and a rock is 1,126 kg a SCU of iron down to 142 of inert (six rocks, 15 Dec)
     static bool Fits(string scu, int mass)
     {
         double v; return double.TryParse(scu, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v) && mass > 0 && v / mass > .00025 && v / mass < .0075;
@@ -2572,33 +2281,30 @@ sealed class RockReader
         var w = new float[g.Length]; for (int i = 0; i < w.Length; i++) w[i] = Math.Min(g[i], c[2][i]);
         {
             float s, u; List<int> at; string r = Row(w, one, 323, 250, 338, out s, out at, out u, 7), d = r.Replace(".", "");
-            int nd;                                  // the last digit always sits in the same place, just before the m (60 made-up pictures: 325 to 332)
+            int nd;
             if (s >= .7f && u >= .035f && d.Length >= 3 && d.Length <= 5 && (r == d || r.IndexOf('.') == r.Length - 3) && at[at.Count - 1] > 321 && at[at.Count - 1] < 335 && int.TryParse(d, out nd))
             {
-                string v = (nd / 100000.0).ToString("0.00000", System.Globalization.CultureInfo.InvariantCulture);      // always two decimals, so the point needn't be seen
+                string v = (nd / 100000.0).ToString("0.00000", System.Globalization.CultureInfo.InvariantCulture);
                 if (Fits(v, mass)) b = v;
             }
         }
         bool fa = Fits(a, mass);
         return fa == (b != "") ? "?" : fa ? a : b;
     }
-    // CARGO 20.31 / 32.00 SCU. False if there's no such thing in it, or the size isn't one a hold can be
     static bool Total(string top, Lists L)
     {
         var m = System.Text.RegularExpressions.Regex.Match(System.Text.RegularExpressions.Regex.Replace(top, "^[CGO][A-Z]{2,3}[O0]", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Replace('O', '0').Replace('o', '0').Replace(',', '.'), @"(\d{1,4}\.\d\d)/(\d{1,4}\.\d\d)");
         if (!m.Success) return false;
-        L.used = m.Groups[1].Value.TrimStart('0'); if (L.used.StartsWith(".")) L.used = "0" + L.used; L.cap = m.Groups[2].Value;   // the O of CARGO can stick to it: 010.31
+        L.used = m.Groups[1].Value.TrimStart('0'); if (L.used.StartsWith(".")) L.used = "0" + L.used; L.cap = m.Groups[2].Value;
         return ListVotes.Sizes.Contains(L.cap);
     }
-    // head: the title, in this picture's pixels; rock: the composition too (not just the hold)
     public Lists ReadLists(Bitmap bmp, Rectangle head, bool rock, int mass)
     {
         int w = bmp.Width, h = bmp.Height;
         var lk = bmp.LockBits(new Rectangle(0, 0, w, h), System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
         int st = lk.Stride; var px = new byte[st * h]; Marshal.Copy(lk.Scan0, px, 0, px.Length); bmp.UnlockBits(lk);
         PW = 470; PH = 975; Soften(head.Width);
-        var c = Panel(px, st, w, h, head); red = c[0]; var g = new float[c[0].Length]; for (int i = 0; i < g.Length; i++) g[i] = Math.Min(c[0][i], c[1][i]); var one = new float[g.Length]; for (int i = 0; i < one.Length; i++) one[i] = 1;   // red or green, whichever is less: orange, white and the pink on red all stand out in it, and a bright sky doesn't
-        // twice the size, dark on light, for the OCR
+        var c = Panel(px, st, w, h, head); red = c[0]; var g = new float[c[0].Length]; for (int i = 0; i < g.Length; i++) g[i] = Math.Min(c[0][i], c[1][i]); var one = new float[g.Length]; for (int i = 0; i < one.Length; i++) one[i] = 1;
         int W = PW * 2, H = (PH - 280) * 2; var o = new byte[W * H];
         for (int Y = 0; Y < H; Y++) for (int X = 0; X < W; X++)
         {
@@ -2611,11 +2317,11 @@ sealed class RockReader
         {
             var b = wd.BoundingRect; float cx = (float)(b.X + b.Width / 2) / 2, cy = 280 + (float)(b.Y + b.Height / 2) / 2;
             words.Add(new KeyValuePair<PointF, string>(new PointF(cx, cy), wd.Text));
-            if (b.X / 2 < 100 && (b.X + b.Width) / 2 > 145) stuck.Add(cy);      // a share run into its name: "100.00%IRON"
+            if (b.X / 2 < 100 && (b.X + b.Width) / 2 > 145) stuck.Add(cy);
         }
         words.Sort((p, q) => p.Key.X.CompareTo(q.Key.X));
         Func<float, int, int, string> name = (y, x0, x1) => { string n = ""; foreach (var e in words) if (Math.Abs(e.Key.Y - y) < 14 && e.Key.X > x0 && e.Key.X < x1) n += Letters(e.Value); return n.Length > 24 ? n.Substring(0, 24) : n; };
-        var L = new Lists(); const string QUAL = @"^(0|\d{3}|1000)$", TWO = @"^\d+\.\d\d%?$";        // a quality; a share or an amount: two decimals always
+        var L = new Lists(); const string QUAL = @"^(0|\d{3}|1000)$", TWO = @"^\d+\.\d\d%?$";
         if (rock)
         {
             L.scu = Size(c, g, one, mass);
@@ -2628,7 +2334,7 @@ sealed class RockReader
             }
         }
         foreach (var e in words) if (Math.Abs(e.Key.Y - 675) < 18 && e.Key.X > 60) top += e.Value;
-        if (!Total(top, L)) foreach (int ch in new[] { 0, 1 })      // a total or a size that can't be right: that one line again, in red alone, then green alone
+        if (!Total(top, L)) foreach (int ch in new[] { 0, 1 })
         {
             string one3 = Strip(c[ch], 645, 705, 40);
             var L2 = new Lists(); if (Total(one3, L2)) { L.used = L2.used; L.cap = L2.cap; break; }
@@ -2642,12 +2348,7 @@ sealed class RockReader
         return L;
     }
 
-    // 5.0's composition (Grom's MOLE and Golem, 20 Dec): under the numbers, "COMPOSITION 10.15 SCU", a bar, then a row a part,
-    // "5.25%  TIN (ORE)  537" (share, name, quality; inert is 0), in the same digits as the numbers. The OCR finds the rows and
-    // their names (it can't tell 5.0's slashed 0 from 8, or keep a row's columns together); the digits are matched as the numbers
-    // are, at the size they were read at. A pilot's is under the numbers, the MOLE turret's beside them, level with the title.
-    // The hold is a panel of its own in 5.0, not read here
-    bool compRight;                                 // the last composition found was beside the numbers
+    bool compRight;
     public Lists ReadLists5(Bitmap bmp, Rectangle head, int mass)
     {
         var L = new Lists(); if (row5H <= 0 || v5ky <= 0) return L;
@@ -2661,20 +2362,18 @@ sealed class RockReader
         }
         return new Lists { scu = "?" };
     }
-    // null: no COMPOSITION there
     Lists Comp5(byte[] px, int st, int w, int h, Rectangle head, int mass, bool right)
     {
         var L = new Lists(); float H = row5H, d = row5D; Soften((int)(HW * v5ky), true);
         PW = (int)(H * 27 / v5kx); PH = (int)(d * (right ? 8 : 11) / v5ky);
         var c = right ? PanelAt(px, st, w, h, head.Left + v5Lx + H * 23, head.Top - d, v5kx, v5ky) : PanelAt(px, st, w, h, head.Left + v5Lx - H * .5f, head.Top + v5Y2 + d * .7f, v5kx, v5ky); red = c[0];
         var g = new float[c[0].Length]; for (int i = 0; i < g.Length; i++) g[i] = Math.Min(c[0][i], c[1][i]); var one = new float[g.Length]; for (int i = 0; i < one.Length; i++) one[i] = 1;
-        int W = PW * 2, HH = PH * 2; var o = new byte[W * HH];     // twice the size, dark on light, for the OCR
+        int W = PW * 2, HH = PH * 2; var o = new byte[W * HH];
         for (int Y = 0; Y < HH; Y++) for (int X = 0; X < W; X++)
         {
             int x = X / 2, y = Y / 2, x1 = Math.Min(PW - 1, x + (X & 1)), y1 = Math.Min(PH - 1, y + (Y & 1));
             o[Y * W + X] = (byte)(255 - Math.Min(255, (g[y * PW + x] + g[y * PW + x1] + g[y1 * PW + x] + g[y1 * PW + x1]) / 4 * 1.6f));
         }
-        // the words, in rows (a row is .8 of the numbers' spacing below the last)
         var rows = new List<List<RectangleF>>(); var text = new List<List<string>>(); float near = d / v5ky * .3f;
         foreach (var line in ocr(o, W, HH).Lines) foreach (var wd in line.Words)
         {
@@ -2688,7 +2387,6 @@ sealed class RockReader
         var I = System.Globalization.CultureInfo.InvariantCulture; int n = 0; double sum = 0; bool all = true, comp = false; float last = 0, D = d / v5ky;
         foreach (int i in order)
         {
-            // the name: the words of letters (more letters than digits); the share left of it, the quality right
             float nl = 1e9f, nr = -1, top = 1e9f, bot = -1, scu = PW; var nw = new List<int>();
             for (int j = 0; j < rows[i].Count; j++)
             {
@@ -2696,7 +2394,7 @@ sealed class RockReader
                 if (raw == "SCU") { scu = rows[i][j].Left; continue; }
                 if (al >= 2 && dg < al) nw.Add(j);
             }
-            if (!comp && scu < PW)          // the title's row, by its SCU (the OCR can lose COMPOSITION, or make "COXPOSmON" of it)
+            if (!comp && scu < PW)
             {
                 comp = true; float from = 0; foreach (int j in nw) from = Math.Max(from, rows[i][j].Right);
                 var e = rows[i][0]; int ym = Mid(g, (int)(e.Top + e.Height / 2), 0, PW); last = ym;
@@ -2705,7 +2403,7 @@ sealed class RockReader
             }
             if (nw.Count == 0) continue;
             nw.Sort((p, q) => rows[i][p].Left.CompareTo(rows[i][q].Left));
-            {   // the quality read as letters ("659" as "SSS"): the last word, if the digits make a quality of it
+            {
                 var e = rows[i][nw[nw.Count - 1]]; int ym = (int)(e.Top + e.Height / 2);
                 string q = nw.Count > 1 && text[i][nw[nw.Count - 1]].IndexOf('(') < 0 ? Num(g, c[1], one, ym, (int)e.Left - 2, (int)e.Right + 2, QUAL) : "";
                 if (q != "" && q != "?") nw.RemoveAt(nw.Count - 1);
@@ -2713,28 +2411,27 @@ sealed class RockReader
             string name = ""; foreach (int j in nw) { var e = rows[i][j]; name += Letters(text[i][j]); nl = Math.Min(nl, e.Left); nr = Math.Max(nr, e.Right); top = Math.Min(top, e.Top); bot = Math.Max(bot, e.Bottom); }
             int y = Mid(g, (int)((top + bot) / 2), 0, PW);
             if (!comp) { if (name.StartsWith("COMP") || Near(name.Length > 11 ? name.Substring(0, 11) : name, "COMPOSITION", 3)) { comp = true; last = y; string v = Num(g, c[1], one, y, (int)nr + 2, (int)scu - 1, @"^\d+\.\d\d$"); if (Fits(v, mass)) L.scu = v; } continue; }
-            if (y - last > D * (n == 0 ? 3.8f : 1.2f)) break;      // past the list: the bar's three rows down, then a row each .8 of the numbers' spacing
+            if (y - last > D * (n == 0 ? 3.8f : 1.2f)) break;
             last = y;
             if (n >= 5 || name.Length < 3) continue;
-            string pc = Num(g, c[1], one, y, 0, (int)nl - 1, PC); if (pc == "") continue;     // not a row of it: EASY, LOCK TARG AUTO
-            sure = .045f; string ql = Num(g, c[1], one, y, (int)nr + 2, PW, QUAL); sure = SURE;   // surer: a 9 has no 5.0 picture to match (Grom's 659 came out 650 at 1080p, .03 sure)
+            string pc = Num(g, c[1], one, y, 0, (int)nl - 1, PC); if (pc == "") continue;
+            sure = .045f; string ql = Num(g, c[1], one, y, (int)nr + 2, PW, QUAL); sure = SURE;
             if (pc == "?") all = false; else sum += double.Parse(pc.TrimEnd('%'), I);
             L.comp += (n++ > 0 ? "|" : "") + pc.TrimEnd('%') + "," + (name.Length > 24 ? name.Substring(0, 24) : name) + "," + ql;
         }
         if (!comp) return null;
-        if (n > 0 && all && Math.Abs(sum - 100) > .05) L.comp = "";      // the shares add up to 100.00: one misread or missed
+        if (n > 0 && all && Math.Abs(sum - 100) > .05) L.comp = "";
         if (L.scu == "") L.scu = "?";
         return L;
     }
 
-    // the line above the crosshair: 1 Fracture Mode, 2 Extraction (or Collection) Mode, 0 neither could be read
     public int Mode(Bitmap bmp, int head)
     {
         int w = bmp.Width, h = bmp.Height;
         var lk = bmp.LockBits(new Rectangle(0, 0, w, h), System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
         int st = lk.Stride; var px = new byte[st * h]; Marshal.Copy(lk.Scan0, px, 0, px.Length); bmp.UnlockBits(lk);
         float s = Math.Max(1f, Math.Min(4f, 340f / head)); int W = (int)(w * s), H = (int)(h * s);
-        foreach (int ch in new[] { 2, 1 })         // red first: orange stands out most in it, whatever the sky
+        foreach (int ch in new[] { 2, 1 })
         {
             var v = new float[w * h]; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) v[y * w + x] = px[y * st + x * 4 + ch];
             var bg = Blur(v, w, h, Math.Max(4, head / 12)); var o = new byte[W * H];
@@ -2756,8 +2453,7 @@ sealed class RockReader
     }
     static bool Has(string s, string word, int max) { for (int i = 0; i + word.Length <= s.Length + max; i++) for (int n = word.Length - 1; n <= word.Length + 1; n++) if (i + n <= s.Length && Near(s.Substring(i, n), word, max)) return true; return false; }
 
-    List<KeyValuePair<string, Rectangle>> under = new List<KeyValuePair<string, Rectangle>>(); List<RectangleF> underF = new List<RectangleF>();      // the other lines in that picture, and where each starts
-    // the panel's title, found by Windows' OCR on a picture of what stands out from its surroundings
+    List<KeyValuePair<string, Rectangle>> under = new List<KeyValuePair<string, Rectangle>>(); List<RectangleF> underF = new List<RectangleF>();
     int searches;
     Rectangle Title(byte[] px, int st, int w, int h, int screenH, out string name, float bigger = 1f, bool soft = false, int ch = 2)
     {
@@ -2766,7 +2462,7 @@ sealed class RockReader
         float sx = soft ? s * 1.6f : s, most = Windows.Media.Ocr.OcrEngine.MaxImageDimension / Math.Max(w * sx, h * s); if (most < 1) { s *= most; sx *= most; }
         int W = (int)(w * sx), H = (int)(h * s);
         var y8 = new float[w * h];
-        for (int y = 0, i = 0; y < h; y++) for (int x = 0, r = y * st; x < w; x++, r += 4, i++) y8[i] = px[r + ch];  // red: the title is orange, and a bright blue sky has little red in it (green: 5.0 draws Argo's title green)
+        for (int y = 0, i = 0; y < h; y++) for (int x = 0, r = y * st; x < w; x++, r += 4, i++) y8[i] = px[r + ch];
         int rad = Math.Max(6, screenH / 70);
         var bg = Blur(y8, w, h, rad);
         var o = new byte[W * H];
@@ -2778,7 +2474,7 @@ sealed class RockReader
                 float fx = (X + .5f) / sx - .5f; int x0 = Math.Max(0, Math.Min(w - 1, (int)Math.Floor(fx))), x1 = Math.Min(w - 1, x0 + 1); float wx = Math.Max(0, fx - x0);
                 int a = y0 * w, b = y1 * w;
                 float v = (y8[a + x0] * (1 - wx) + y8[a + x1] * wx) * (1 - wy) + (y8[b + x0] * (1 - wx) + y8[b + x1] * wx) * wy, g = bg[a + x0];
-                float d = (v - g) / Math.Max(40f, 255f - g);          // how far it stands out, of how far it could
+                float d = (v - g) / Math.Max(40f, 255f - g);
                 o[Y * W + X] = soft ? (byte)(255 - Math.Max(0, Math.Min(255, (d - .12f) * 425))) : d > .38f ? (byte)0 : (byte)255;
             }
         }
@@ -2792,7 +2488,7 @@ sealed class RockReader
                 string u = Letters(wd.Text); var br = wd.BoundingRect; txt += u;
                 if (ended) continue;
                 if (!started && !(Near(u, "SCAN", 1) || Near(u, "SCANRESULTS", 3))) continue;
-                bool spaced = started && u.Length >= 3 && u.Length <= 8 && u.StartsWith("RES") && !Near(u, "RESULTS", 2);   // 5.0's letter-spaced title on the Golem reads "RES**S", its box taking in the line under it
+                bool spaced = started && u.Length >= 3 && u.Length <= 8 && u.StartsWith("RES") && !Near(u, "RESULTS", 2);
                 started = true; l = Math.Min(l, (float)br.X); r = Math.Max(r, (float)(br.X + br.Width));
                 if (!spaced) { tp = Math.Min(tp, (float)br.Y); b = Math.Max(b, (float)(br.Y + br.Height)); }
                 if (Near(u, "RESULTS", 2) || Near(u, "SCANRESULTS", 3) || spaced) ended = true;
@@ -2801,7 +2497,7 @@ sealed class RockReader
             var w0 = line.Words[0].BoundingRect; lines.Add(new KeyValuePair<string, Rectangle>(txt, new Rectangle((int)(w0.X / sx), (int)(w0.Y / s), (int)(w0.Width / sx), (int)(w0.Height / s))));
             linesF.Add(new RectangleF((float)w0.X / sx, (float)w0.Y / s, (float)w0.Width / sx, (float)w0.Height / s));
         }
-        if (t.IsEmpty)                              // 5.0's letter-spaced title (the Golem) can come out as two lines, SCAN and RES**S
+        if (t.IsEmpty)
             foreach (var l1 in res.Lines)
             {
                 if (l1.Words.Count != 1 || !Near(Letters(l1.Words[0].Text), "SCAN", 1)) continue; var a1 = l1.Words[0].BoundingRect;
@@ -2813,7 +2509,7 @@ sealed class RockReader
                 }
                 if (!t.IsEmpty) break;
             }
-        if (t.IsEmpty)                              // not aiming at a rock: the hold's line is still there, and says where the rest is
+        if (t.IsEmpty)
         {
             foreach (var line in res.Lines) foreach (var wd in line.Words) if (Near(Letters(wd.Text), "CARGO", 1)) { var b = wd.BoundingRect; cl = (float)b.X; cy0 = (float)(b.Y + b.Height / 2); cw = (float)b.Width; }
             if (cw > 0) foreach (var line in res.Lines) foreach (var wd in line.Words)
@@ -2842,13 +2538,11 @@ sealed class RockReader
         return o;
     }
 
-    // the panel under its title, scaled so the title is HW wide: three colour planes, the sky's share taken off
-    int PW = 470; const int PX = 30; int PH = 240;  // PW: 470 (640 for a 5.0 panel's rows); PX: how far left of the title it starts; PH: 240 for the three numbers, more for the lists under them
+    int PW = 470; const int PX = 30; int PH = 240;
     float[][] Panel(byte[] px, int st, int w, int h, Rectangle t)
     {
         float k = t.Width / (float)HW; return PanelAt(px, st, w, h, t.Left - PX * k, t.Top + t.Height / 2f, k, k);
     }
-    // any part of the picture: panel pixel x, y is the picture's left + x * kx, top + y * ky
     float[][] PanelAt(byte[] px, int st, int w, int h, float left, float top, float kx, float ky)
     {
         var c = new float[3][]; for (int i = 0; i < 3; i++) c[i] = new float[PW * PH];
@@ -2859,7 +2553,6 @@ sealed class RockReader
             for (int i = 0; i < 3; i++)
                 c[i][y * PW + x] = (px[y0 * st + x0 * 4 + 2 - i] * (1 - wx) + px[y0 * st + x1 * 4 + 2 - i] * wx) * (1 - wy) + (px[y1 * st + x0 * 4 + 2 - i] * (1 - wx) + px[y1 * st + x1 * 4 + 2 - i] * wx) * wy;
         }
-        // the sky: the lower quarter of what's around each spot (text covers less than that)
         const int D = 3, R = 9; int sw = PW / D, sh = PH / D; var hist = new int[256];
         for (int i = 0; i < 3; i++)
         {
@@ -2879,7 +2572,6 @@ sealed class RockReader
         }
         return c;
     }
-    // white, red and green stay; orange (more green than blue, by a lot) goes
     float[] Ink(float[][] c)
     {
         var o = new float[PW * PH];
@@ -2887,7 +2579,6 @@ sealed class RockReader
         return o;
     }
 
-    // counts for less where a label's orange strokes are (and their soft edges), unless the number is drawn over them
     float[] NoLabel(float[][] c, float[] a)
     {
         var o = new bool[PW * PH]; var r = new float[PW * PH];
@@ -2901,7 +2592,6 @@ sealed class RockReader
     }
 
     struct Hit { public float v; public int x; public char c; }
-    // one row's number: its digits, where they sit and how sure
     string Row(float[] a, float[] wt, int yc, int x0, int xEnd, out float score, out List<int> at, out float sure, int dy = 5, float gapMax = 1.75f)
     {
         var hits = new List<Hit>(); var f = new float[GW * GH]; var ww = new float[GW * GH]; score = 0; sure = 0; at = new List<int>();
@@ -2919,7 +2609,6 @@ sealed class RockReader
         var got = new List<Hit>();
         foreach (var e in hits) { bool ok = true; foreach (var g in got) if (Math.Abs(g.x - e.x) < 10) { ok = false; break; } if (ok) got.Add(e); }
         got.Sort((p, q) => p.x.CompareTo(q.x));
-        // the digits are evenly spaced (Pitch), half as much again over a point: the best unbroken run
         List<Hit> best = null; float bs = 0;
         for (int i = 0; i < got.Count; i++)
         {
@@ -2931,29 +2620,26 @@ sealed class RockReader
         var sb = new System.Text.StringBuilder(); score = 1; sure = 1; rowS.Clear(); rowU.Clear();
         for (int i = 0; i < best.Count; i++)
         {
-            if (i > 0 && best[i].c != '%' && (best[i].x - best[i - 1].x) / Pitch > 1.25f) sb.Append('.');   // (the % is wider: its middle is further along)
+            if (i > 0 && best[i].c != '%' && (best[i].x - best[i - 1].x) / Pitch > 1.25f) sb.Append('.');
             sb.Append(best[i].c); at.Add(best[i].x); score = Math.Min(score, best[i].v); float su = 1;
-            foreach (var e in hits) if (e.c != best[i].c && Math.Abs(e.x - best[i].x) < 4) { su = best[i].v - e.v; break; }   // how far ahead of the next likeliest digit
+            foreach (var e in hits) if (e.c != best[i].c && Math.Abs(e.x - best[i].x) < 4) { su = best[i].v - e.v; break; }
             sure = Math.Min(sure, su); rowS.Add(best[i].v); rowU.Add(su);
             if (best[i].c == '%') break;
         }
         return sb.ToString();
     }
     const float Pitch = 15.2f;
-    readonly List<float> rowS = new List<float>(), rowU = new List<float>();   // the last row's digits: each one's score and lead
-    static readonly float[] RowAt = { .417f, .589f, .761f };   // MASS, RESISTANCE, INSTABILITY: this far under the title's middle, of its width
+    readonly List<float> rowS = new List<float>(), rowU = new List<float>();
+    static readonly float[] RowAt = { .417f, .589f, .761f };
 
     Rock Numbers(byte[] px, int st, int w, int h, Rectangle t)
     {
-        // a bright sky: it's blue, so the red in it stays low and even while rocks
-        // drift through it, and white, orange and red text are all full of red. So a second look in red alone; a number the two
-        // looks both give and don't agree on isn't used
         PW = 470; PH = 240; Soften(t.Width); var c = Panel(px, st, w, h, t);
         var A = Numbers(c, t, Ink(c)); string why = Why; var B = Numbers(c, t, c[0]);
         if (A != null && B != null && (A.mass != B.mass || A.res != B.res)) { Why = "panel seen, two looks don't agree"; return null; }
         if (A == null && B == null) { Why = why; return null; }
-        if ((A == null || B == null) && (A ?? B).sure < .045f) { Why = A == null ? why : "panel seen, only one look was sure"; return null; }   // one look on its own has to be surer (135 pictures, 15 Dec: right ones .050 up, wrong ones .035 down)
-        if (A == null) B.inst = -1; else if (B != null && B.inst >= 0 && B.inst != A.inst) A.inst = -1;   // the instability is only as good as the first look
+        if ((A == null || B == null) && (A ?? B).sure < .045f) { Why = A == null ? why : "panel seen, only one look was sure"; return null; }
+        if (A == null) B.inst = -1; else if (B != null && B.inst >= 0 && B.inst != A.inst) A.inst = -1;
         if (A != null && B != null) { A.looks = 2; A.sure = Math.Max(A.sure, B.sure); } Why = ""; return A ?? B;
     }
     Rock Numbers(float[][] c, Rectangle t, float[] a)
@@ -2962,16 +2648,15 @@ sealed class RockReader
         float s1, s2, s3, u1, u2, u3; List<int> x1, x2, x3;
         string m = Row(a, one, (int)(RowAt[0] * HW), (int)(PX + .5f * HW), PW, out s1, out x1, out u1);
         int mass; if (m.Length < 1 || m.Length > 7 || !int.TryParse(m, out mass) || mass < 1) { Why = "panel seen, mass not read"; return null; }
-        int from = x1[0] - 4;                       // the three numbers start in line: nothing left of the mass is part of them
+        int from = x1[0] - 4;
         string r = Row(a, wt, (int)(RowAt[1] * HW), from, from + 80, out s2, out x2, out u2);
         int res; if (!r.EndsWith("%") || !int.TryParse(r.TrimEnd('%'), out res) || res > 100) { Why = "panel seen, resistance not read"; return null; }
         if (Math.Abs(x2[0] - x1[0]) > 5) { Why = "panel seen, resistance cut off"; return null; }
         if (Math.Min(u1, u2) < SURE) { Why = "panel seen, a digit could be either of two"; return null; }
         var k = new Rock { mass = mass, res = res, score = Math.Min(s1, s2), sure = Math.Min(u1, u2) };
         string n = Row(a, wt, (int)(RowAt[2] * HW), from, from + 160, out s3, out x3, out u3); double d;
-        bool clear = t.Width >= 105 && s3 >= .72f && u3 >= .03f;       // drawn over its own label: only when it's clear, and not on a 1080p panel
+        bool clear = t.Width >= 105 && s3 >= .72f && u3 >= .03f;
         if (clear && n.IndexOf('.') == n.Length - 3 && n.Length >= 4 && Math.Abs(x3[0] - x1[0]) <= 5 && double.TryParse(n, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d)) k.inst = d;
-        // its colour: what the resistance's brightest parts are made of
         float R = 0, G = 0, B = 0, q = 0; int yc = (int)(RowAt[1] * HW);
         for (int y = yc - 9; y <= yc + 9; y++) for (int x = x2[0] - 7; x <= x2[x2.Count - 1] + 7 && x < PW; x++) { float v = a[y * PW + x]; if (v < 150) continue; R += c[0][y * PW + x]; G += c[1][y * PW + x]; B += c[2][y * PW + x]; q++; }
         if (q > 0) k.tint = (R - G) / q; if (q > 0) k.side = R / q - G / q > 51 ? 1 : G / q - R / q > 45 ? -1 : 0;
@@ -2979,11 +2664,6 @@ sealed class RockReader
     }
 }
 
-// The scan alert over the game: what the scanned rock is, top middle of the game's screen like the
-// other notifications, for
-// as long as the number shows and a moment after. Under an invite or beacon if one is showing.
-// A window of this app's own like the game overlay: see-through, clicks go through, never takes the
-// focus, and hidden from screenshots and OBS - so the scanner never reads it back.
 sealed class ScanLabel : Form
 {
     string title = "", sub = "", head = ""; Color acc = Color.FromArgb(143, 190, 205);
@@ -2992,14 +2672,13 @@ sealed class ScanLabel : Form
     float alpha, drawnAlpha = -1f, drawnScale = -1f;
     Bitmap face; Point at, drawnAt; bool redraw;
     int lastTop;
-    public float AlertScale = 1f;                   // Settings > MINING SCAN: S 0.8, M 1, L 1.3 (until 14 Dec: the notifications' size)
-    // Settings > OVER THE GAME > MINING SCAN: on or off, background, and where on the game's screen (its middle, % across and down)
+    public float AlertScale = 1f;
     public bool On = true;
     int bgPct = 95; float px = 50f, py = 8f;
     DateTime testUntil = DateTime.MinValue;
     string saidSet = "";
     public Action<string> Log;
-    public Func<Rectangle> Avoid;                    // the game overlay's banner, if it's showing: go under it
+    public Func<Rectangle> Avoid;
     readonly System.Windows.Forms.Timer tick = new System.Windows.Forms.Timer { Interval = 40 };
 
     public ScanLabel()
@@ -3011,27 +2690,26 @@ sealed class ScanLabel : Form
     }
     protected override CreateParams CreateParams
     {
-        get { var cp = base.CreateParams; cp.ExStyle |= 0x80000 | 0x20 | 0x08000000 | 0x80 | 0x8; return cp; }   // layered, click-through, no focus, no taskbar, on top
+        get { var cp = base.CreateParams; cp.ExStyle |= 0x80000 | 0x20 | 0x08000000 | 0x80 | 0x8; return cp; }
     }
     protected override bool ShowWithoutActivation { get { return true; } }
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
-        if (Environment.GetEnvironmentVariable("SPOONER_OVERLAY_CAPTURE") != "1") Native.SetWindowDisplayAffinity(Handle, 0x11);   // not in screenshots: the scanner must never read it
+        if (Environment.GetEnvironmentVariable("SPOONER_OVERLAY_CAPTURE") != "1") Native.SetWindowDisplayAffinity(Handle, 0x11);
     }
     protected override void WndProc(ref Message m)
     {
-        if (m.Msg == 0x84) { m.Result = (IntPtr)(-1); return; }   // WM_NCHITTEST: HTTRANSPARENT
-        if (m.Msg == 0x21) { m.Result = (IntPtr)3; return; }      // WM_MOUSEACTIVATE: never take focus
+        if (m.Msg == 0x84) { m.Result = (IntPtr)(-1); return; }
+        if (m.Msg == 0x21) { m.Result = (IntPtr)3; return; }
         base.WndProc(ref m);
     }
 
     static readonly Dictionary<string, Color> Tier = new Dictionary<string, Color> {
         { "legendary", Color.FromArgb(255, 216, 77) }, { "epic", Color.FromArgb(199, 146, 255) }, { "rare", Color.FromArgb(111, 184, 255) },
         { "uncommon", Color.FromArgb(69, 226, 155) }, { "common", Color.FromArgb(169, 188, 199) }, { "signal", Color.FromArgb(255, 182, 63) },
-        { "ok", Color.FromArgb(69, 226, 155) }, { "warn", Color.FromArgb(255, 182, 63) }, { "no", Color.FromArgb(255, 76, 95) } };   // BREAK (15 Dec): can, only just, can't
+        { "ok", Color.FromArgb(69, 226, 155) }, { "warn", Color.FromArgb(255, 182, 63) }, { "no", Color.FromArgb(255, 76, 95) } };
 
-    // what to say (from the page, which knows the ores)
     public void Say(int rs, string t, string s, string tier, string top = null)
     {
         t = (t ?? "").Trim(); s = (s ?? "").Trim();
@@ -3042,7 +2720,6 @@ sealed class ScanLabel : Form
         if (t == title && s == sub && c == acc && h == head) return;
         title = t; sub = s; acc = c; head = h; redraw = true;
     }
-    // the number was read (on this screen): the alert stays while it keeps being read
     public void Seen(Rectangle number)
     {
         until = DateTime.Now.AddSeconds(2.5);
@@ -3050,7 +2727,6 @@ sealed class ScanLabel : Form
         if (scr != screen) { screen = scr; redraw = true; }
     }
     public void Gone() { until = DateTime.Now; }
-    // { type:'scan-ov', on, size:'s'|'m'|'l', bg:30-100, x, y (% of the screen, the alert's middle) }
     public void Set(string json)
     {
         Dictionary<string, object> m;
@@ -3070,7 +2746,6 @@ sealed class ScanLabel : Form
         object o; double v;
         return m.TryGetValue(k, out o) && o != null && double.TryParse(Convert.ToString(o, System.Globalization.CultureInfo.InvariantCulture), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v) ? v : d;
     }
-    // TEST: a made-up scan for 6 seconds, on the screen of whatever is in front
     public void Test()
     {
         Say(9555, "Stileron", "3 ROCKS \u00b7 LEGENDARY", "legendary");
@@ -3079,17 +2754,16 @@ sealed class ScanLabel : Form
         until = testUntil = DateTime.Now.AddSeconds(6);
     }
     public void Clear() { title = ""; until = DateTime.Now; }
-    public Rectangle Rect { get { return Visible && face != null && alpha > 0f ? new Rectangle(at, face.Size) : Rectangle.Empty; } }   // where it is while it shows (the marker guide goes under it)
+    public Rectangle Rect { get { return Visible && face != null && alpha > 0f ? new Rectangle(at, face.Size) : Rectangle.Empty; } }
 
     void Step()
     {
-        if (testUntil != DateTime.MinValue && DateTime.Now >= testUntil) { testUntil = DateTime.MinValue; title = ""; }   // the test's made-up ore isn't kept
+        if (testUntil != DateTime.MinValue && DateTime.Now >= testUntil) { testUntil = DateTime.MinValue; title = ""; }
         bool show = On && title != "" && DateTime.Now < until && !screen.IsEmpty;
-        alpha = show ? Math.Min(1f, alpha + 0.34f) : Math.Max(0f, alpha - 0.12f);   // in over ~120 ms (was 200)
+        alpha = show ? Math.Min(1f, alpha + 0.34f) : Math.Max(0f, alpha - 0.12f);
         if (alpha <= 0f) { if (Visible) { Hide(); drawnAlpha = -1f; } return; }
         float s = Math.Max(0.8f, Math.Min(2.5f, screen.Height / 1080f)) * AlertScale;
         if (face == null || redraw || s != drawnScale) { Render(s); redraw = false; drawnScale = s; drawnAt = new Point(int.MinValue, 0); }
-        // where it was placed (top middle unless moved), kept on the screen; under the game overlay's banner if they'd overlap
         int x = screen.Left + (int)(px / 100f * screen.Width) - face.Width / 2, y = screen.Top + (int)(py / 100f * screen.Height) - face.Height / 2;
         x = Math.Max(screen.Left, Math.Min(screen.Right - face.Width, x)); y = Math.Max(screen.Top, Math.Min(screen.Bottom - face.Height, y));
         Rectangle av = Avoid != null ? Avoid() : Rectangle.Empty;
@@ -3100,14 +2774,10 @@ sealed class ScanLabel : Form
         else if (Environment.TickCount - lastTop > 5000)
         {
             lastTop = Environment.TickCount;
-            Native.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200);   // stay on top; don't move, size or activate
+            Native.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0200);
         }
     }
 
-    // like the game overlay's banner:
-    //   MINING SCAN · 9,555 RS
-    //   Stileron
-    //   3 ROCKS · LEGENDARY
     void Render(float s)
     {
         using (var fHead = new Font(GameOverlay.Cond(), 13f * s, FontStyle.Bold, GraphicsUnit.Pixel))
@@ -3133,7 +2803,7 @@ sealed class ScanLabel : Form
                 var box = new RectangleF(pad, pad, w - 2 * pad, h - 2 * pad);
                 using (var path = Round(box, r))
                 {
-                    using (var fill = new SolidBrush(Color.FromArgb((int)(bgPct * 2.55f), 9, 20, 27))) g.FillPath(fill, path);   // BACKGROUND (14 Dec)
+                    using (var fill = new SolidBrush(Color.FromArgb((int)(bgPct * 2.55f), 9, 20, 27))) g.FillPath(fill, path);
                     var clip = g.Clip; g.SetClip(path);
                     using (var stripe = new SolidBrush(acc)) g.FillRectangle(stripe, box.Left, box.Top, 7 * s, box.Height);
                     g.Clip = clip;
@@ -3153,7 +2823,6 @@ sealed class ScanLabel : Form
         p.AddArc(b.Right - d, b.Bottom - d, d, d, 0, 90); p.AddArc(b.Left, b.Bottom - d, d, d, 90, 90);
         p.CloseFigure(); return p;
     }
-    // for a test picture of it (scratch harness)
     public Bitmap Picture(float s) { Render(s); return face; }
     void Push()
     {
@@ -3167,7 +2836,7 @@ sealed class ScanLabel : Form
         {
             hb = face.GetHbitmap(Color.FromArgb(0));
             old = Native.SelectObject(mem, hb);
-            Native.UpdateLayeredWindow(Handle, scr, ref dst, ref size, mem, ref src, 0, ref blend, 2);   // ULW_ALPHA
+            Native.UpdateLayeredWindow(Handle, scr, ref dst, ref size, mem, ref src, 0, ref blend, 2);
         }
         finally
         {
@@ -3178,15 +2847,46 @@ sealed class ScanLabel : Form
     }
 }
 
-// MAP > MARKERS, the guide over the game: what to do next and how far, until you're there.
-// { type:'guide', head, title, sub, turn } from the page, again every few seconds; { type:'guide', off:true } takes it away, and so does silence.
-// turn: degrees from the way you're facing, + right. Only near a planet or moon: in open space the game doesn't say which way you point, so there's no arrow there
+sealed class HeadingFeed
+{
+    readonly Func<string> url; readonly object gate = new object(); readonly Stopwatch clock = Stopwatch.StartNew(); long wanted = -100000; bool running; double val = double.NaN; long at = -100000; int seq;
+    public HeadingFeed(Func<string> url) { this.url = url; }
+    public void Want()
+    {
+        lock (gate) { wanted = clock.ElapsedMilliseconds; if (running) return; running = true; }
+        new System.Threading.Thread(Run) { IsBackground = true, Name = "heading" }.Start();
+    }
+    bool Wanted { get { lock (gate) return clock.ElapsedMilliseconds - wanted < 5000; } }
+    public bool Get(ref int seen, out float h, out float age) { lock (gate) { bool fresh = seq != seen; seen = seq; h = (float)val; age = (clock.ElapsedMilliseconds - at) / 1000f; return fresh && !double.IsNaN(val); } }
+    void Run()
+    {
+        while (true)
+        {
+            int wait = 1000;
+            try
+            {
+                var rq = (HttpWebRequest)WebRequest.Create(url()); rq.Proxy = null; rq.Timeout = 3000; rq.ReadWriteTimeout = 6000; rq.ConnectionGroupName = "heading"; rq.KeepAlive = false;
+                using (var rs = rq.GetResponse()) using (var sr = new StreamReader(rs.GetResponseStream()))
+                {
+                    try { string l; while (Wanted && (l = sr.ReadLine()) != null) { if (!l.StartsWith("data: ")) continue; double v; bool ok = double.TryParse(l.Substring(6), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v); lock (gate) { val = ok ? v : double.NaN; at = clock.ElapsedMilliseconds; seq++; } } }
+                    finally { rq.Abort(); }
+                }
+            }
+            catch (WebException e) { var r = e.Response as HttpWebResponse; if (r != null) { wait = 15000; r.Close(); } }
+            catch { }
+            lock (gate) { val = double.NaN; if (clock.ElapsedMilliseconds - wanted >= 5000) { running = false; return; } }
+            System.Threading.Thread.Sleep(wait);
+        }
+    }
+}
+
 sealed class GuideLabel : Form
 {
-    string head = "", title = "", sub = ""; float turn = float.NaN, hdg = float.NaN, want, shown = float.NaN; public PinLabel Pin;
-    DateTime until = DateTime.MinValue; int gameSeen = int.MinValue, lastTop; IntPtr lastGame = IntPtr.Zero;
+    public HeadingFeed Feed; int feedSeen; long fedAt = -100000, sampAt = -100000, stepAt; float rate; readonly Stopwatch clock = Stopwatch.StartNew(); Bitmap back; string backKey = "";
+    string head = "", title = "", sub = ""; float turn = float.NaN, hdg = float.NaN, want, shown = float.NaN;
+    DateTime until = DateTime.MinValue; int gameSeen = Environment.TickCount - 100000, lastTop; IntPtr lastGame = IntPtr.Zero;
     float alpha, drawnAlpha = -1f, drawnScale = -1f; bool redraw; Bitmap face; Point at, drawnAt;
-    public float BannerScale = 1f; public bool On = true; public Func<Rectangle[]> Avoid;
+    const int WIDE = 480; public float BannerScale = 1f; public bool On = true; public Func<Rectangle[]> Avoid;
     readonly System.Windows.Forms.Timer tick = new System.Windows.Forms.Timer { Interval = 60 };
     static readonly Color Amber = Color.FromArgb(255, 194, 74);
     public GuideLabel()
@@ -3194,9 +2894,9 @@ sealed class GuideLabel : Form
         FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; Bounds = new Rectangle(-32000, -32000, 10, 10);
         tick.Tick += delegate { Step(); }; tick.Start();
     }
-    protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x80000 | 0x20 | 0x08000000 | 0x80 | 0x8; return cp; } }   // layered, click-through, no focus, no taskbar, on top
+    protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x80000 | 0x20 | 0x08000000 | 0x80 | 0x8; return cp; } }
     protected override bool ShowWithoutActivation { get { return true; } }
-    protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); if (Environment.GetEnvironmentVariable("SPOONER_OVERLAY_CAPTURE") != "1") Native.SetWindowDisplayAffinity(Handle, 0x11); }   // not on stream
+    protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); if (Environment.GetEnvironmentVariable("SPOONER_OVERLAY_CAPTURE") != "1") Native.SetWindowDisplayAffinity(Handle, 0x11); }
     protected override void WndProc(ref Message m)
     {
         if (m.Msg == 0x84) { m.Result = (IntPtr)(-1); return; }
@@ -3208,13 +2908,13 @@ sealed class GuideLabel : Form
     {
         Dictionary<string, object> d; object o;
         try { d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(json); } catch { return; }
-        if (Pin != null) Pin.Say(d);
         if (d.TryGetValue("off", out o)) { until = DateTime.MinValue; return; }
         Func<string, string> f = k => d.TryGetValue(k, out o) && o != null ? o.ToString() : "";
         string h = Cut(f("head"), 44), t = Cut(f("title"), 44), s = Cut(f("sub"), 64); double v; float a = float.NaN;
         if (d.TryGetValue("turn", out o) && o != null && double.TryParse(Convert.ToString(o, System.Globalization.CultureInfo.InvariantCulture), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v)) a = (float)v;
         if (h != head || t != title || s != sub || !a.Equals(turn)) { head = h; title = t; sub = s; turn = a; redraw = true; }
-        float nh = Num(d, "hdg"); want = Num(d, "want"); if (float.IsNaN(nh) != float.IsNaN(hdg)) { redraw = true; shown = nh; } hdg = nh;
+        float nh = Num(d, "hdg"); want = Num(d, "want"); if (float.IsNaN(nh) != float.IsNaN(hdg)) { redraw = true; shown = nh; rate = 0f; }
+        if (float.IsNaN(nh)) hdg = nh; else if (clock.ElapsedMilliseconds - fedAt > 400) Sample(nh);
         until = DateTime.Now.AddSeconds(9);
     }
     public static float Num(Dictionary<string, object> d, string k)
@@ -3222,27 +2922,41 @@ sealed class GuideLabel : Form
         object o; double v; if (!d.TryGetValue(k, out o) || o == null) return float.NaN; var c = System.Globalization.CultureInfo.InvariantCulture;
         return double.TryParse(Convert.ToString(o, c), System.Globalization.NumberStyles.Float, c, out v) ? (float)v : float.NaN;
     }
+    void Move()
+    {
+        long ms = clock.ElapsedMilliseconds; float dt = Math.Max(0.001f, Math.Min(0.1f, (ms - stepAt) / 1000f)); stepAt = ms; bool comp = !float.IsNaN(hdg);
+        int every = comp ? 15 : 60; if (tick.Interval != every) tick.Interval = every;
+        if (comp)
+        {
+            if (Feed != null) { float h, age; Feed.Want(); if (Feed.Get(ref feedSeen, out h, out age)) { fedAt = ms; Sample(h); } }
+            float to = hdg + rate * Math.Min(0.1f, (ms - sampAt) / 1000f + 0.03f), gap = float.IsNaN(shown) ? 0f : Round180(to - shown);
+            if (float.IsNaN(shown) || Math.Abs(gap) > 90f) { shown = hdg; redraw = true; } else if (Math.Abs(gap) > 0.04f) { shown += gap * (1f - (float)Math.Exp(-dt / 0.03f)); redraw = true; }
+        }
+    }
+    void Sample(float h)
+    {
+        long now = clock.ElapsedMilliseconds; float dt = (now - sampAt) / 1000f, r = float.IsNaN(hdg) || dt > 0.5f ? 0f : dt < 0.02f ? rate : Round180(h - hdg) / dt; if (Math.Abs(r) > 400f) r = 0f;
+        rate = Math.Abs(r) < Math.Abs(rate) || r * rate < 0f ? r : rate + (r - rate) * 0.6f; hdg = h; sampAt = now;
+    }
     static float Round180(float a) { a = (a % 360f + 540f) % 360f - 180f; return a; }
     void Step()
     {
         bool live = On && title != "" && DateTime.Now < until;
-        if (live && (GameOverlay.AnyWindow || Keys.GameInFront() != null)) { gameSeen = Environment.TickCount; lastGame = Native.GetForegroundWindow(); }
+        if (live && Environment.TickCount - gameSeen >= 60 && (GameOverlay.AnyWindow || Keys.GameInFront() != null)) { gameSeen = Environment.TickCount; lastGame = Native.GetForegroundWindow(); }
         bool show = live && Environment.TickCount - gameSeen < 700;
-        alpha = show ? Math.Min(1f, alpha + 0.25f) : Math.Max(0f, alpha - 0.15f);
-        if (alpha <= 0f) { if (Visible) { Hide(); drawnAlpha = -1f; } return; }
-        // the compass turns with you, not in jumps
-        if (!float.IsNaN(hdg)) { float gap = float.IsNaN(shown) ? 0f : Round180(hdg - shown); if (float.IsNaN(shown) || Math.Abs(gap) > 60f) { shown = hdg; redraw = true; } else if (Math.Abs(gap) > 0.15f) { shown += gap * 0.35f; redraw = true; } }
+        float fade = tick.Interval / 60f; alpha = show ? Math.Min(1f, alpha + 0.25f * fade) : Math.Max(0f, alpha - 0.15f * fade);
+        if (alpha <= 0f) { if (Visible) { Hide(); drawnAlpha = -1f; } if (tick.Interval != 60) tick.Interval = 60; return; }
+        Move();
         Rectangle scr = Screen.FromHandle(lastGame).Bounds; float s = Math.Max(0.8f, Math.Min(2.5f, scr.Height / 1080f)) * BannerScale;
         if (face == null || redraw || s != drawnScale) { Render(s); redraw = false; drawnScale = s; drawnAt = new Point(int.MinValue, 0); }
         int x = scr.Left + (scr.Width - face.Width) / 2, y = scr.Top + (int)(36 * s);
-        if (Avoid != null) foreach (var r in Avoid()) if (!r.IsEmpty && r.IntersectsWith(new Rectangle(x, y, face.Width, face.Height))) y = r.Bottom + (int)(10 * s);   // under a pop-up or the mining scan
+        if (Avoid != null) foreach (var r in Avoid()) if (!r.IsEmpty && r.IntersectsWith(new Rectangle(x, y, face.Width, face.Height))) y = r.Bottom + (int)(10 * s);
         at = new Point(x, y);
         if (at != drawnAt || Math.Abs(alpha - drawnAlpha) > 0.01f) { drawnAt = at; Push(); }
         bool first = !Visible;
         if (first) Native.ShowWindow(Handle, 4);
         if (first || Environment.TickCount - lastTop > 5000) { lastTop = Environment.TickCount; Native.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | (first ? 0u : 0x0200u)); }
     }
-    // a pointer in a ring on the left (a marker's diamond when there's no direction), three lines beside it
     void Render(float s)
     {
         using (var fHead = new Font(GameOverlay.Cond(), 13f * s, FontStyle.Bold, GraphicsUnit.Pixel))
@@ -3252,12 +2966,12 @@ sealed class GuideLabel : Form
             string hh = GameOverlay.Spaced(head); SizeF a, b, c;
             using (var probe = new Bitmap(1, 1)) using (var pg = Graphics.FromImage(probe))
             { pg.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit; a = pg.MeasureString(hh, fHead); b = pg.MeasureString(title, fName); c = pg.MeasureString(sub, fSub); }
-            // in steps of 40, so it doesn't change width with every kilometre
-            float tx = 88 * s; bool comp = !float.IsNaN(hdg) && !float.IsNaN(shown); int top = comp ? (int)(42 * s) : 0;
-            int w = (int)(Math.Ceiling(Math.Max(360 * s, Math.Max(a.Width, Math.Max(b.Width, c.Width)) + tx + 22 * s) / (40 * s)) * 40 * s), h = (int)(98 * s) + top;
-            if (face != null) face.Dispose();
-            face = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-            using (var g = Graphics.FromImage(face))
+            float tx = 88 * s, room = (WIDE - 88 - 18) * s; bool comp = !float.IsNaN(hdg) && !float.IsNaN(shown); int w = (int)(WIDE * s), h = (int)(140 * s), top = (int)((comp ? 42 : 21) * s);
+            Func<float, float> fit = x => x <= room ? 1f : Math.Max(0.62f, (float)Math.Floor(room / x * 50f) / 50f); float ka = fit(a.Width), kb = fit(b.Width), kc = fit(c.Width);
+            string key = head + "\n" + title + "\n" + sub + "\n" + s + comp; if (back == null || key != backKey)
+            {
+            backKey = key; if (back != null) back.Dispose(); back = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            using (var g = Graphics.FromImage(back))
             {
                 g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit; g.Clear(Color.Transparent);
                 float r = 10 * s, d = r * 2, p2 = 2 * s; var box = new RectangleF(p2, p2, w - 2 * p2, h - 2 * p2);
@@ -3267,24 +2981,33 @@ sealed class GuideLabel : Form
                     using (var fill = new SolidBrush(Color.FromArgb(225, 9, 20, 27))) g.FillPath(fill, path);
                     using (var pen = new Pen(Color.FromArgb(120, Amber), 1.4f * s)) g.DrawPath(pen, path);
                 }
-                if (comp) { Compass(g, w, s); g.TranslateTransform(0, top); }
-                float cx = 46 * s, cy = (h - top) / 2f, R = 27 * s; var st = g.Save();
+                g.TranslateTransform(0, top);
+                var one = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
+                using (var f1 = new Font(GameOverlay.Cond(), 13f * s * ka, FontStyle.Bold, GraphicsUnit.Pixel)) using (var f2 = new Font(GameOverlay.Cond(), 26f * s * kb, FontStyle.Bold, GraphicsUnit.Pixel)) using (var f3 = new Font(GameOverlay.Cond(), 18f * s * kc, FontStyle.Regular, GraphicsUnit.Pixel))
+                {
+                using (var q = new SolidBrush(Amber)) GameOverlay.Ink(g, hh, f1, q, new RectangleF(tx, 13 * s, w - tx - 10 * s, 18 * s), one);
+                using (var q = new SolidBrush(Color.FromArgb(246, 250, 252))) GameOverlay.Ink(g, title, f2, q, new RectangleF(tx - 1 * s, (30 + 14 * (1f - kb)) * s, w - tx - 8 * s, 32 * s), one);
+                using (var q = new SolidBrush(Color.FromArgb(205, 225, 233))) GameOverlay.Ink(g, sub, f3, q, new RectangleF(tx, (62 + 9 * (1f - kc)) * s, w - tx - 8 * s, 24 * s), one);
+                }
+            }
+            }
+            if (face == null || face.Width != w || face.Height != h) { if (face != null) face.Dispose(); face = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb); }
+            using (var g = Graphics.FromImage(face))
+            {
+                g.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceCopy; g.DrawImage(back, new Rectangle(0, 0, w, h), 0, 0, w, h, GraphicsUnit.Pixel); g.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceOver;
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                if (comp) Compass(g, w, s); g.TranslateTransform(0, top);
+                float cx = 46 * s, cy = 49 * s, R = 27 * s, turn1 = comp && !float.IsNaN(turn) && !float.IsNaN(want) ? Round180(want - shown) : turn;
                 using (var ring = new Pen(Color.FromArgb(110, Amber), 1.6f * s)) g.DrawEllipse(ring, cx - R, cy - R, R * 2, R * 2);
                 g.TranslateTransform(cx, cy);
                 using (var fill = new SolidBrush(Amber))
                 {
-                    if (float.IsNaN(turn)) g.FillPolygon(fill, new[] { new PointF(0, -15 * s), new PointF(11 * s, 0), new PointF(0, 15 * s), new PointF(-11 * s, 0) });
-                    else { g.RotateTransform(turn); g.FillPolygon(fill, new[] { new PointF(0, -20 * s), new PointF(13 * s, 13 * s), new PointF(0, 6 * s), new PointF(-13 * s, 13 * s) }); }
+                    if (float.IsNaN(turn1)) g.FillPolygon(fill, new[] { new PointF(0, -15 * s), new PointF(11 * s, 0), new PointF(0, 15 * s), new PointF(-11 * s, 0) });
+                    else { g.RotateTransform(turn1); g.FillPolygon(fill, new[] { new PointF(0, -20 * s), new PointF(13 * s, 13 * s), new PointF(0, 6 * s), new PointF(-13 * s, 13 * s) }); }
                 }
-                g.Restore(st);
-                var one = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
-                using (var q = new SolidBrush(Amber)) GameOverlay.Ink(g, hh, fHead, q, new RectangleF(tx, 13 * s, w - tx - 10 * s, 18 * s), one);
-                using (var q = new SolidBrush(Color.FromArgb(246, 250, 252))) GameOverlay.Ink(g, title, fName, q, new RectangleF(tx - 1 * s, 30 * s, w - tx - 8 * s, 32 * s), one);
-                using (var q = new SolidBrush(Color.FromArgb(205, 225, 233))) GameOverlay.Ink(g, sub, fSub, q, new RectangleF(tx, 62 * s, w - tx - 8 * s, 24 * s), one);
             }
         }
     }
-    // the strip from the top of the map: 60 degrees each side, the marker's way in amber
     void Compass(Graphics g, int w, float s)
     {
         float l = 14 * s, r = w - 14 * s, mid = w / 2f, k = (r - l) / 120f, y = 38 * s; var st = g.Save(); g.SetClip(new RectangleF(l, 4 * s, r - l, 36 * s));
@@ -3310,7 +3033,7 @@ sealed class GuideLabel : Form
         using (var b = new SolidBrush(Color.FromArgb(232, 246, 251))) g.FillRectangle(b, mid - 1 * s, 4 * s, 2 * s, 7 * s);
         using (var p = new Pen(Color.FromArgb(60, Amber), 1f * s)) g.DrawLine(p, l, 43 * s, r, 43 * s);
     }
-    public Bitmap Picture(float s) { shown = hdg; Render(s); return face; }                 // for a test picture of it
+    public Bitmap Picture(float s) { shown = hdg; Render(s); return face; }
     void Push()
     {
         var blend = new Native.BLENDFUNCTION { BlendOp = 0, BlendFlags = 0, SourceConstantAlpha = (byte)(alpha * 255), AlphaFormat = 1 };
@@ -3321,100 +3044,6 @@ sealed class GuideLabel : Form
     }
 }
 
-// The red diamond over the game, standing on your marker's spot on the ground. { pin: { az, el, say } } with the guide's message: degrees right of and above where the nose
-// points, worked out by the page. Where that is on the screen goes by the game's own FOV setting. Gone if the page says nothing for a second and a half
-sealed class PinLabel : Form
-{
-    public bool On = true; public float Scale1 = 1f; const float Lift = 34f;
-    string say = "", drawnSay = null; float az, el, ew, np, ew1 = float.NaN, np1, rate, x1 = float.NaN, y1, alpha, drawnAlpha = -1f, drawnS = -1f; DateTime until = DateTime.MinValue; long heard, last; int gameSeen = int.MinValue, lastTop, fovAt = int.MinValue; float fov = 90f; IntPtr game = IntPtr.Zero; Bitmap face; Point at, drawnAt = new Point(int.MinValue, 0);
-    readonly System.Windows.Forms.Timer tick = new System.Windows.Forms.Timer { Interval = 250 }; readonly Stopwatch clock = Stopwatch.StartNew();
-    public PinLabel()
-    {
-        FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; StartPosition = FormStartPosition.Manual; Bounds = new Rectangle(-32000, -32000, 10, 10);
-        tick.Tick += delegate { Step(); }; tick.Start();
-    }
-    protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ExStyle |= 0x80000 | 0x20 | 0x08000000 | 0x80 | 0x8; return cp; } }
-    protected override bool ShowWithoutActivation { get { return true; } }
-    protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); if (Environment.GetEnvironmentVariable("SPOONER_OVERLAY_CAPTURE") != "1") Native.SetWindowDisplayAffinity(Handle, 0x11); }   // not on stream
-    protected override void WndProc(ref Message m)
-    {
-        if (m.Msg == 0x84) { m.Result = (IntPtr)(-1); return; }
-        if (m.Msg == 0x21) { m.Result = (IntPtr)3; return; }
-        base.WndProc(ref m);
-    }
-    static float Half(float a) { return (a % 360f + 540f) % 360f - 180f; }
-    public void Say(Dictionary<string, object> d)
-    {
-        object o; var p = d.TryGetValue("pin", out o) ? o as Dictionary<string, object> : null; if (p == null) { until = DateTime.MinValue; return; }
-        float a = GuideLabel.Num(p, "az"), b = GuideLabel.Num(p, "el"); if (float.IsNaN(a) || float.IsNaN(b)) { until = DateTime.MinValue; return; }
-        long now = clock.ElapsedMilliseconds; float dt = (now - heard) / 1000f; bool fresh = DateTime.Now >= until; float r = fresh || dt < 0.03f || dt > 0.6f ? 0f : Half(a - az) / dt; rate = Math.Abs(r) > 150f ? 0f : rate * 0.5f + r * 0.5f;
-        az = a; el = b; ew = GuideLabel.Num(p, "ew"); np = GuideLabel.Num(p, "np"); if (float.IsNaN(ew) || float.IsNaN(np)) { ew = b; np = 0f; } if (fresh) ew1 = float.NaN; heard = now; say = p.TryGetValue("say", out o) && o != null ? o.ToString() : ""; until = DateTime.Now.AddSeconds(1.5); if (fresh) x1 = float.NaN; if (tick.Interval != 15) tick.Interval = 15;
-    }
-    // where on a screen. az: right of the nose, ew: above level, np: how far up the pilot looks, tall: the game's own FOV, which is top to bottom (measured on the ladder in the cockpit, 23 Dec)
-    public static bool Spot(float az, float ew, float np, float tall, Size scr, out float x, out float y)
-    {
-        double q = Math.PI / 180, fl = scr.Height / 2.0 / Math.Tan(tall / 2 * q), a = az * q, e = ew * q, c = np * q; x = y = 0;
-        double X = Math.Cos(e) * Math.Sin(a), Y = Math.Sin(e) * Math.Cos(c) - Math.Cos(e) * Math.Cos(a) * Math.Sin(c), Z = Math.Cos(e) * Math.Cos(a) * Math.Cos(c) + Math.Sin(e) * Math.Sin(c);
-        if (Math.Abs(az) > 85f || Z < 0.12) return false; x = (float)(scr.Width / 2.0 + fl * X / Z); y = (float)(scr.Height / 2.0 - fl * Y / Z); if (x < -40 || x > scr.Width + 40) return false;
-        y = Math.Max(scr.Height * 0.09f, Math.Min(scr.Height * 0.93f, y)); return true;
-    }
-    float Fov()
-    {
-        if (Environment.TickCount - fovAt < 15000 && fovAt != int.MinValue) return fov; fovAt = Environment.TickCount;
-        try
-        {
-            uint pid; Native.GetWindowThreadProcessId(game, out pid); IntPtr ph = Native.OpenProcess(0x1000, false, pid); if (ph == IntPtr.Zero) return fov; var sb = new System.Text.StringBuilder(1024); uint n = 1024; bool ok; try { ok = Native.QueryFullProcessImageName(ph, 0, sb, ref n); } finally { Native.CloseHandle(ph); }
-            string f = ok ? Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(sb.ToString())), @"user\client\0\Profiles\default\attributes.xml") : null; if (f == null || !File.Exists(f)) return fov;
-            var m = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(f), "name=\"FOV\" value=\"([0-9.]+)\""); double v; if (m.Success && double.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v) && v >= 40 && v <= 140) fov = (float)v;
-        }
-        catch { }
-        return fov;
-    }
-    void Step()
-    {
-        bool live = On && DateTime.Now < until; if (live && (GameOverlay.AnyWindow || Keys.GameInFront() != null)) { gameSeen = Environment.TickCount; game = Native.GetForegroundWindow(); }
-        bool show = live && gameSeen != int.MinValue && Environment.TickCount - gameSeen < 700; float x = 0, y = 0; Rectangle scr = Rectangle.Empty; long now = clock.ElapsedMilliseconds; float dt = Math.Min(0.1f, (now - last) / 1000f); last = now;
-        if (show)
-        {
-            // the height glides (it's worked out, not told); left and right follows the compass at once
-            float k = 1f - (float)Math.Exp(-dt / 0.3f); if (float.IsNaN(ew1)) { ew1 = ew; np1 = np; } else { ew1 += (ew - ew1) * k; np1 += (np - np1) * k; }
-            scr = Screen.FromHandle(game).Bounds; show = Spot(Half(az + rate * Math.Min(0.15f, (now - heard) / 1000f)), ew1, np1, Fov(), scr.Size, out x, out y);
-        }
-        alpha = show ? Math.Min(1f, alpha + dt * 5f) : Math.Max(0f, alpha - dt * 5f); if (alpha <= 0f) { if (Visible) { Hide(); drawnAlpha = -1f; } x1 = float.NaN; if (!live && tick.Interval != 250) tick.Interval = 250; return; }
-        if (show) { float k = 1f - (float)Math.Exp(-dt / 0.07f); if (float.IsNaN(x1)) { x1 = x; y1 = y; } else { x1 += (x - x1) * k; y1 += (y - y1) * k; } } else if (face == null) return;
-        float s = scr.IsEmpty ? drawnS : Math.Max(0.8f, Math.Min(2.5f, scr.Height / 1080f)) * Scale1; bool redo = face == null || say != drawnSay || s != drawnS; if (redo) { Render(s); drawnSay = say; drawnS = s; }
-        if (show) at = new Point(scr.Left + (int)(x1 - face.Width / 2f), scr.Top + (int)(y1 - Lift * s - 14 * s));
-        if (redo || Math.Abs(alpha - drawnAlpha) > 0.01f) { drawnAt = at; Push(); } else if (at != drawnAt) { drawnAt = at; Native.SetWindowPos(Handle, IntPtr.Zero, at.X, at.Y, 0, 0, 0x0001 | 0x0004 | 0x0010); }
-        bool first = !Visible; if (first) Native.ShowWindow(Handle, 4);
-        if (first || Environment.TickCount - lastTop > 5000) { lastTop = Environment.TickCount; Native.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | (first ? 0u : 0x0200u)); }
-    }
-    // a small diamond on a thin stalk, its foot on the ground, and how far underneath
-    void Render(float s)
-    {
-        if (face != null) face.Dispose(); int w = (int)(110 * s), h = (int)(78 * s); face = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppArgb); float cx = w / 2f, foot = (Lift + 14) * s, top = 14 * s;
-        using (var g = Graphics.FromImage(face)) using (var f = new Font(GameOverlay.Cond(), 15f * s, FontStyle.Bold, GraphicsUnit.Pixel))
-        {
-            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit; g.Clear(Color.Transparent); var red = Color.FromArgb(255, 64, 58);
-            using (var p = new Pen(Color.FromArgb(150, 0, 0, 0), 3.4f * s)) g.DrawLine(p, cx, top + 8 * s, cx, foot); using (var p = new Pen(Color.FromArgb(220, red), 1.5f * s)) { g.DrawLine(p, cx, top + 8 * s, cx, foot); g.DrawEllipse(p, cx - 7 * s, foot - 2.5f * s, 14 * s, 5 * s); }
-            var d = new[] { new PointF(cx, top - 11 * s), new PointF(cx + 8 * s, top), new PointF(cx, top + 11 * s), new PointF(cx - 8 * s, top) }; using (var b = new SolidBrush(red)) g.FillPolygon(b, d); using (var p = new Pen(Color.FromArgb(210, 20, 4, 4), 1.6f * s)) g.DrawPolygon(p, d);
-            using (var c = new StringFormat { Alignment = StringAlignment.Center, FormatFlags = StringFormatFlags.NoWrap }) { using (var b = new SolidBrush(Color.FromArgb(190, 0, 0, 0))) foreach (var o in new[] { new PointF(1, 1), new PointF(-1, 1), new PointF(1, -1), new PointF(-1, -1) }) GameOverlay.Ink(g, say, f, b, cx + o.X * s, foot + 5 * s + o.Y * s, c); using (var b = new SolidBrush(Color.FromArgb(255, 226, 222))) GameOverlay.Ink(g, say, f, b, cx, foot + 5 * s, c); }
-        }
-    }
-    public Bitmap Picture(string t, float s) { say = t; Render(s); return face; }
-    void Push()
-    {
-        var blend = new Native.BLENDFUNCTION { BlendOp = 0, BlendFlags = 0, SourceConstantAlpha = (byte)(alpha * 255), AlphaFormat = 1 }; var dst = new Native.POINT { X = at.X, Y = at.Y }; var size = new Native.SIZE { cx = face.Width, cy = face.Height }; var src = new Native.POINT { X = 0, Y = 0 };
-        drawnAlpha = alpha; IntPtr scr = Native.GetDC(IntPtr.Zero), mem = Native.CreateCompatibleDC(scr), hb = IntPtr.Zero, old = IntPtr.Zero;
-        try { hb = face.GetHbitmap(Color.FromArgb(0)); old = Native.SelectObject(mem, hb); Native.UpdateLayeredWindow(Handle, scr, ref dst, ref size, mem, ref src, 0, ref blend, 2); }
-        finally { if (old != IntPtr.Zero) Native.SelectObject(mem, old); if (hb != IntPtr.Zero) Native.DeleteObject(hb); Native.DeleteDC(mem); Native.ReleaseDC(IntPtr.Zero, scr); }
-    }
-}
-
-// ------------------------------------------------------------ stick inputs
-// Every stick, throttle and pedal set, read through Raw Input: it arrives with the game in front
-// (proven 7 Dec in flight; winmm's joystick calls said a plugged-in stick was unplugged).
-// Only listens while the strip is showing. Each device's newest report is kept as it arrives and
-// read through the HID parser only when the strip draws (30 a second), not per report (up to 1000 a second).
 sealed class StickReader : NativeWindow
 {
     [StructLayout(LayoutKind.Sequential)] struct RAWINPUTDEVICE { public ushort page, usage; public int flags; public IntPtr target; }
@@ -3434,24 +3063,24 @@ sealed class StickReader : NativeWindow
     readonly Action<string> log;
     IntPtr buf = IntPtr.Zero; int bufSize;
     bool on;
-    public int Changes;                            // goes up with every report: the strip redraws only when something moved
+    public int Changes;
 
-    public StickReader(Action<string> log) { this.log = log; CreateHandle(new CreateParams()); }   // a hidden window that's never shown
+    public StickReader(Action<string> log) { this.log = log; CreateHandle(new CreateParams()); }
 
     public void Listen(bool want)
     {
         if (want == on) return;
         on = want;
         var list = new RAWINPUTDEVICE[3];
-        ushort[] kinds = { 4, 5, 8 };                                  // joystick, gamepad, multi-axis (some pedals and throttles)
-        for (int i = 0; i < 3; i++) list[i] = new RAWINPUTDEVICE { page = 1, usage = kinds[i], flags = want ? 0x100 : 0x1, target = want ? Handle : IntPtr.Zero };   // INPUTSINK: in the background too / REMOVE
+        ushort[] kinds = { 4, 5, 8 };
+        for (int i = 0; i < 3; i++) list[i] = new RAWINPUTDEVICE { page = 1, usage = kinds[i], flags = want ? 0x100 : 0x1, target = want ? Handle : IntPtr.Zero };
         if (!RegisterRawInputDevices(list, 3, Marshal.SizeOf(typeof(RAWINPUTDEVICE)))) log("stick inputs: could not " + (want ? "listen to" : "stop listening to") + " the sticks (" + Marshal.GetLastWin32Error() + ")");
         if (!want) foreach (var d in devs.Values) if (d != null) d.reports.Clear();
     }
 
     protected override void WndProc(ref Message m)
     {
-        if (m.Msg == 0x00FF) { try { Take(m.LParam); } catch { } }      // WM_INPUT
+        if (m.Msg == 0x00FF) { try { Take(m.LParam); } catch { } }
         base.WndProc(ref m);
     }
     void Take(IntPtr h)
@@ -3460,7 +3089,7 @@ sealed class StickReader : NativeWindow
         GetRawInputData(h, 0x10000003, IntPtr.Zero, ref size, hdr);
         if (size <= 0) return;
         if (size > bufSize) { if (buf != IntPtr.Zero) Marshal.FreeHGlobal(buf); buf = Marshal.AllocHGlobal(size); bufSize = size; }
-        if (GetRawInputData(h, 0x10000003, buf, ref size, hdr) != size || Marshal.ReadInt32(buf) != 2) return;   // RIM_TYPEHID
+        if (GetRawInputData(h, 0x10000003, buf, ref size, hdr) != size || Marshal.ReadInt32(buf) != 2) return;
         IntPtr dev = Marshal.ReadIntPtr(buf, 8);
         Dev d;
         if (!devs.TryGetValue(dev, out d)) { d = Learn(dev); devs[dev] = d; }
@@ -3482,16 +3111,16 @@ sealed class StickReader : NativeWindow
         try
         {
             var d = new Dev();
-            int n = 0; GetRawInputDeviceInfo(h, 0x20000007, IntPtr.Zero, ref n);          // RIDI_DEVICENAME
+            int n = 0; GetRawInputDeviceInfo(h, 0x20000007, IntPtr.Zero, ref n);
             IntPtr nb = Marshal.AllocHGlobal(n * 2 + 2);
             try { GetRawInputDeviceInfo(h, 0x20000007, nb, ref n); d.name = Marshal.PtrToStringUni(nb) ?? ""; } finally { Marshal.FreeHGlobal(nb); }
             var pm = System.Text.RegularExpressions.Regex.Match(d.name, "PID_([0-9A-F]{4})", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             d.pid = pm.Success ? pm.Groups[1].Value.ToLowerInvariant() : "";
-            int ps = 0; GetRawInputDeviceInfo(h, 0x20000005, IntPtr.Zero, ref ps);       // RIDI_PREPARSEDDATA
+            int ps = 0; GetRawInputDeviceInfo(h, 0x20000005, IntPtr.Zero, ref ps);
             if (ps <= 0) return null;
             d.pp = Marshal.AllocHGlobal(ps); GetRawInputDeviceInfo(h, 0x20000005, d.pp, ref ps);
             var caps = new byte[64]; HidP_GetCaps(d.pp, caps);
-            ushort nv = BitConverter.ToUInt16(caps, 48);                                    // NumberInputValueCaps
+            ushort nv = BitConverter.ToUInt16(caps, 48);
             if (nv > 0)
             {
                 var vc = new byte[72 * nv]; ushort len = nv;
@@ -3499,8 +3128,8 @@ sealed class StickReader : NativeWindow
                     for (int i = 0; i < len; i++)
                     {
                         int o = i * 72;
-                        if (BitConverter.ToUInt16(vc, o) != 1) continue;                     // generic desktop only
-                        if (vc[o + 2] != 0) d.ids = true;                                   // reports carry an id byte
+                        if (BitConverter.ToUInt16(vc, o) != 1) continue;
+                        if (vc[o + 2] != 0) d.ids = true;
                         bool range = vc[o + 12] != 0; ushort bits = BitConverter.ToUInt16(vc, o + 18);
                         int lo = BitConverter.ToInt32(vc, o + 40), hi = BitConverter.ToInt32(vc, o + 44);
                         if (hi < lo && bits > 0 && bits < 32) { lo &= (1 << bits) - 1; hi &= (1 << bits) - 1; }
@@ -3519,7 +3148,6 @@ sealed class StickReader : NativeWindow
         catch (Exception e) { log("stick inputs: could not read a device: " + e.Message); return null; }
     }
 
-    // -1..1 (right / back positive, as the stick sends it); NaN when that stick or axis isn't there
     public double Value(string pid, int usage, int nth)
     {
         foreach (var d in devs.Values)
@@ -3555,18 +3183,11 @@ sealed class StickReader : NativeWindow
     }
 }
 
-// The strip: what your ship is being told to do, from any stick, pedal, button or key -
-//        [ BOOST ]     [  ROLL  ]
-//   [U/D][STRAFE ]     [PITCH·YAW]
-// The page works out from your keybinds what feeds each movement (sticks with the game's own invert,
-// buttons, keys) and sends it (inputs-set); this draws it over the game, where you placed it. Keys are
-// read as held / not held (GetAsyncKeyState) for the bound keys only: nothing is kept or written down.
-// Unlike the notifications it isn't hidden from capture: a streamer may want it on stream.
 sealed class InputStrip : Form
 {
     [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);
-    class Src { public string d = ""; public int u, n, b; public float s = 1, c; }     // a stick axis (u, n) or button (b); game value = calibrated raw * s
-    class Hold { public float v = 1; public int[] k = new int[0]; public Src btn; }     // keys held together, or a stick button: pushes v (+1 / -1)
+    class Src { public string d = ""; public int u, n, b; public float s = 1, c; }
+    class Hold { public float v = 1; public int[] k = new int[0]; public Src btn; }
     class Role { public List<Src> ax = new List<Src>(); public List<Hold> hold = new List<Hold>(); public bool Any { get { return ax.Count + hold.Count > 0; } } }
     class Dot { public float x, y; public int t; }
     readonly StickReader sticks;
@@ -3595,20 +3216,16 @@ sealed class InputStrip : Form
     }
     protected override CreateParams CreateParams
     {
-        get { var cp = base.CreateParams; cp.ExStyle |= 0x80000 | 0x20 | 0x08000000 | 0x80 | 0x8; return cp; }   // layered, click-through, no focus, no taskbar, on top
+        get { var cp = base.CreateParams; cp.ExStyle |= 0x80000 | 0x20 | 0x08000000 | 0x80 | 0x8; return cp; }
     }
     protected override bool ShowWithoutActivation { get { return true; } }
     protected override void WndProc(ref Message m)
     {
-        if (m.Msg == 0x84) { m.Result = (IntPtr)(-1); return; }   // clicks go to the game
-        if (m.Msg == 0x21) { m.Result = (IntPtr)3; return; }      // never take focus
+        if (m.Msg == 0x84) { m.Result = (IntPtr)(-1); return; }
+        if (m.Msg == 0x21) { m.Result = (IntPtr)3; return; }
         base.WndProc(ref m);
     }
 
-    // { type:'inputs-set', on, when:'seat'|'always', size:'s'|'m'|'l', bg:0-90, x, y (% of the screen),
-    //   roles: { lat|lon|vert|pitch|yaw|roll|boost: { ax:[{d,u,n,s}], hold:[{v, k:[vk..]} | {v, d, b}] } },
-    //   cal: { "pid:usage:n": centre } }
-    // d: the stick's USB product number; u: the HID axis (0x30 X ... 0x36 slider); n: which of that kind; b: a button number
     public void Set(string json)
     {
         Dictionary<string, object> m;
@@ -3645,8 +3262,6 @@ sealed class InputStrip : Form
         string now = (On ? "on" : "off") + (always ? ", always" : ", in a seat") + ", " + string.Join(" ", new List<string>(rs.Keys).ToArray());
         if (now != said) { said = now; log("stick inputs " + now); }
     }
-    // The MAP tab's ship leans with your sticks. The page asks every few seconds while that tab is open; what's sent is only how far each way
-    // your ship is told to move, and only with the game in front of you and you in a seat. Nothing is kept
     DateTime liveUntil = DateTime.MinValue; string liveSaid = ""; int liveAt; bool liveFront; int liveChecked;
     public void Live() { liveUntil = DateTime.Now.AddSeconds(10); }
     bool Feeding()
@@ -3663,7 +3278,6 @@ sealed class InputStrip : Form
         liveSaid = s; liveAt = Environment.TickCount; reply(s);
     }
     public void Test() { testUntil = DateTime.Now.AddSeconds(10); dirty = true; }
-    // CALIBRATE: hands off the sticks; a second and a half later, where each stick rests becomes its centre
     public void Calibrate() { calAt = DateTime.Now.AddMilliseconds(1500); sticks.Listen(true); }
     void FinishCalibrate()
     {
@@ -3673,7 +3287,7 @@ sealed class InputStrip : Form
             foreach (var a in r.ax)
             {
                 string key = a.d + ":" + a.u + ":" + a.n; if (!seen.Add(key)) continue;
-                double raw = sticks.Value(a.d, a.u, a.n); if (double.IsNaN(raw) || Math.Abs(raw) > 0.5) continue;   // not heard from, or held over
+                double raw = sticks.Value(a.d, a.u, a.n); if (double.IsNaN(raw) || Math.Abs(raw) > 0.5) continue;
                 parts.Add("\"" + key + "\":" + raw.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture));
             }
         log("stick inputs: calibrated " + parts.Count + " axes");
@@ -3690,7 +3304,7 @@ sealed class InputStrip : Form
     static bool Bool(Dictionary<string, object> m, string k) { object o; return m.TryGetValue(k, out o) && o is bool && (bool)o; }
     static double Num(Dictionary<string, object> m, string k, double def) { object o; double v; return m.TryGetValue(k, out o) && o != null && double.TryParse(Convert.ToString(o, System.Globalization.CultureInfo.InvariantCulture), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v) ? v : def; }
 
-    // ------------------------------------------------ values
+    public static bool ClickedSince() { bool a = (GetAsyncKeyState(1) & 0x8001) != 0, b = (GetAsyncKeyState(2) & 0x8001) != 0; return a || b; }
     static bool Down(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }
     bool Held(Hold h)
     {
@@ -3699,7 +3313,6 @@ sealed class InputStrip : Form
         return h.k.Length > 0;
     }
     static double Cal(double v, float c) { return v >= c ? (c >= 1 ? 0 : (v - c) / (1 - c)) : (c <= -1 ? 0 : (v - c) / (1 + c)); }
-    // the movement asked for, -1..1 (+ = right / forward / up / nose up / roll right); NaN = nothing heard
     double Get(string name)
     {
         Role r; if (!roles.TryGetValue(name, out r)) return double.NaN;
@@ -3710,7 +3323,6 @@ sealed class InputStrip : Form
     }
     bool Lit(string name) { Role r; if (!roles.TryGetValue(name, out r)) return false; foreach (var h in r.hold) if (Held(h)) return true; return false; }
     bool Has(string name) { return roles.ContainsKey(name); }
-    // which bound keys are down, as one number: the strip redraws when it changes
     int KeySig()
     {
         int sig = 17;
@@ -3718,7 +3330,6 @@ sealed class InputStrip : Form
         return sig;
     }
 
-    // the game's window, when it's in front (asked of Windows at most every half second per window)
     IntPtr Game(bool test)
     {
         IntPtr fg = Native.GetForegroundWindow();
@@ -3727,7 +3338,7 @@ sealed class InputStrip : Form
         if (fg != fgSeen || Environment.TickCount - fgChecked > 500) { fgSeen = fg; fgChecked = Environment.TickCount; fgIsGame = Keys.GameInFront() != null; }
         if (!fgIsGame) return IntPtr.Zero;
         int st;
-        if (Native.SHQueryUserNotificationState(out st) == 0 && st == 3) return IntPtr.Zero;   // exclusive fullscreen: nothing shows over it
+        if (Native.SHQueryUserNotificationState(out st) == 0 && st == 3) return IntPtr.Zero;
         return fg;
     }
 
@@ -3756,9 +3367,7 @@ sealed class InputStrip : Form
         }
     }
 
-    // ------------------------------------------------ drawing (sizes at 1080p, medium)
-    // [U/D][STRAFE]  [BOOST over ROLL, in the middle]  [PITCH · YAW]  
-    const float BASE = 1.25f;                                                            // medium at 1080p: bigger than the first cut
+    const float BASE = 1.25f;
     const float BOX = 120, BAR = 14, MIDW = 100, MIDH = 22, MGAP = 10, SGAP = 8, GAP = 16, LAB = 18, PADX = 16, PADT = 12, PADB = 6;
     static readonly Color Cyan = Color.FromArgb(95, 216, 245), Bright = Color.FromArgb(155, 232, 250), Amber = Color.FromArgb(255, 182, 63), Muted = Color.FromArgb(143, 169, 182);
 
@@ -3807,14 +3416,13 @@ sealed class InputStrip : Form
                 }
                 if (c == "mid")
                 {
-                    // level with the middle of the boxes: boost on top, roll under (or whichever one there is, centred)
                     float mid = yBox + BOX / 2, yb = roll && boost ? mid - MGAP / 2 - MIDH : mid - MIDH / 2;
                     if (boost) DrawBoost(g, Lit("boost"), x, yb, MIDW, MIDH, fIn, centre);
                     if (roll) DrawHBar(g, "ROLL", Get("roll"), x, boost ? mid + MGAP / 2 : yb, MIDW, MIDH, fIn, centre);
                     x += MIDW + GAP; continue;
                 }
                 bool isStrafe = c == "strafe";
-                double vx = isStrafe ? Get("lat") : Get("yaw"), vy = isStrafe ? Get("lon") : -Get("pitch");   // the flying box: nose down (stick forward) at the top
+                double vx = isStrafe ? Get("lat") : Get("yaw"), vy = isStrafe ? Get("lon") : -Get("pitch");
                 DrawBox(g, c, vx, vy, x, yBox, fillA);
                 Label(g, isStrafe ? "STRAFE" : Has("pitch") && Has("yaw") ? "PITCH · YAW" : Has("pitch") ? "PITCH" : "YAW", fLab, x, yBox + BOX, BOX, centre);
                 x += BOX + GAP;
@@ -3834,12 +3442,10 @@ sealed class InputStrip : Form
         using (var pen = new Pen(Color.FromArgb(40, Cyan), 1)) { g.DrawLine(pen, x + BOX / 2, y, x + BOX / 2, y + BOX); g.DrawLine(pen, x, y + BOX / 2, x + BOX, y + BOX / 2); }
         using (var pen = new Pen(Color.FromArgb(90, Cyan), 1) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash }) g.DrawEllipse(pen, x + BOX / 2 - 8, y + BOX / 2 - 8, 16, 16);
         using (var pen = new Pen(Color.FromArgb(115, Cyan), 1)) g.DrawRectangle(pen, x, y, BOX, BOX);
-        // full travel: that edge lights up
         Action<bool, float, float, float, float> edge = (lit, x1, y1, x2, y2) => { if (lit) using (var pen = new Pen(Bright, 2.5f)) g.DrawLine(pen, x1, y1, x2, y2); };
         edge(dy > 0.95f, x, y, x + BOX, y); edge(dy < -0.95f, x, y + BOX, x + BOX, y + BOX);
         edge(dx < -0.95f, x, y, x, y + BOX); edge(dx > 0.95f, x + BOX, y, x + BOX, y + BOX);
         float r = BOX / 2 * 0.88f, cx = x + BOX / 2 + dx * r, cy = y + BOX / 2 - dy * r;
-        // a short fading trail: where it was over the last quarter second
         List<Dot> trail; if (!trails.TryGetValue(key, out trail)) trails[key] = trail = new List<Dot>();
         int now = Environment.TickCount;
         var last = trail.Count > 0 ? trail[trail.Count - 1] : null;
@@ -3857,14 +3463,13 @@ sealed class InputStrip : Form
     }
     void DrawVBar(Graphics g, double v, float x, float y, int fillA)
     {
-        float f = double.IsNaN(v) ? 0 : (float)v;                                       // up = up
+        float f = double.IsNaN(v) ? 0 : (float)v;
         using (var b = new SolidBrush(Color.FromArgb(Math.Max(110, fillA), 5, 12, 19))) g.FillRectangle(b, x, y, BAR, BOX);
         using (var pen = new Pen(Color.FromArgb(105, Cyan), 1)) g.DrawRectangle(pen, x, y, BAR, BOX);
         using (var pen = new Pen(Color.FromArgb(130, Cyan), 1)) g.DrawLine(pen, x - 3, y + BOX / 2, x + BAR + 3, y + BOX / 2);
         float h = Math.Abs(f) * (BOX / 2 - 2);
         using (var b = new SolidBrush(Math.Abs(f) > 0.95f ? Bright : Cyan)) g.FillRectangle(b, x + 2, f >= 0 ? y + BOX / 2 - h : y + BOX / 2, BAR - 4, h);
     }
-    // a bar with its name inside: centre-zero, filling the way it's pushed
     void DrawHBar(Graphics g, string name, double v, float x, float y, float w, float TOP, Font f, StringFormat centre)
     {
         float fv = double.IsNaN(v) ? 0 : (float)v;
@@ -3920,7 +3525,6 @@ static class Program
     [STAThread]
     static void Main()
     {
-        // real pixels on every screen, so the window lands exactly on the Edge
         try { Native.SetProcessDpiAwarenessContext(new IntPtr(-4)); }
         catch { try { Native.SetProcessDpiAwareness(2); } catch { } }
         bool first;
@@ -3929,9 +3533,7 @@ static class Program
         if (!first) return;
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
-        // never leave the cursor fenced in, however the app ends
         Application.ApplicationExit += delegate { DashForm.FreeCursor(); };
-        // a crash leaves a file behind (data\crash-*.txt) for testers to send (29 Nov)
         AppDomain.CurrentDomain.UnhandledException += delegate (object s, UnhandledExceptionEventArgs e) { Crash("the app stopped", e.ExceptionObject); DashForm.FreeCursor(); };
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
         Application.ThreadException += delegate (object s, ThreadExceptionEventArgs e) { Crash("an error the app carried on from", e.Exception); };
@@ -3939,7 +3541,6 @@ static class Program
         GC.KeepAlive(one);
     }
 
-    // what went wrong, the version, Windows and the screens: one file per crash, a line in app.log
     public static void Crash(string what, object ex)
     {
         try
@@ -3966,26 +3567,25 @@ static class Program
 
 class Settings
 {
-    public string monitor = "";            // \\.\DISPLAY5; empty = the 32:9 one
+    public string monitor = "";
     public bool hideFromCapture = true;
-    public string python = "";             // pythonw.exe; empty = found on PATH
+    public string python = "";
     public bool devTools = false;
-    public int port = 7820;                // the service's port; a second copy uses another
+    public int port = 7820;
     public string name = "Spooner Systems";
-    public string mode = "edge";           // "edge": fills a screen; "window": a floating window
-    public int winX = 0, winY = 0, winW = 0, winH = 0;   // window mode: where it was left (0 = not yet)
-    public bool pinned = false;            // window mode: kept on top
-    public bool overlay = true;            // the game overlay: invites and beacons over the game (1 Dec); asked on first start, tray to change
-    public string overlaySize = "m";       // s / m / l (Settings > ON-SCREEN NOTIFICATIONS)
-    public bool spot = false;              // MAP > EXACT SPOT: your position read off the display info (22 Dec); off until switched on
-    public bool filled = false;            // filled with a double-click on the top bar, kept for the next start
-    public bool scan = false;              // MINING > AUTO-READ: the scan number read off the screen (13 Dec); off until switched on
-    public string bind = "";               // the service's address: "127.0.0.1" keeps it to this PC; empty = its own default
-    public string wide = "";               // SCREEN SHAPE: the wide window VERTICAL left, to go back to: "x,y,w,h,filled,mode,monitor"
-    public string tall = "";               // and the tall window as you last left it: "x,y,w,h"
+    public string mode = "edge";
+    public int winX = 0, winY = 0, winW = 0, winH = 0;
+    public bool pinned = false;
+    public bool overlay = true;
+    public string overlaySize = "m";
+    public bool spot = false;
+    public bool filled = false;
+    public bool scan = false;
+    public string bind = "";
+    public string wide = "";
+    public string tall = "";
 }
 
-// where a dragged pop-out would land (21 Dec, COMBINED POP-OUTS): a see-through block over that side of the other window
 sealed class DropMark : Form
 {
     public DropMark()
@@ -3997,7 +3597,7 @@ sealed class DropMark : Form
     {
         if (Bounds != b) Bounds = b;
         if (!Visible) Show();
-        Native.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);   // over the one being dragged; no size, move or focus
+        Native.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
     }
     protected override void OnPaint(PaintEventArgs e)
     {
@@ -4007,7 +3607,7 @@ sealed class DropMark : Form
     }
     protected override void OnResize(EventArgs e) { base.OnResize(e); Invalidate(); }
     protected override bool ShowWithoutActivation { get { return true; } }
-    protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x80 | 0x20 | 0x8; return p; } }   // no focus, no taskbar, clicks go through, on top
+    protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x80 | 0x20 | 0x8; return p; } }
 }
 
 class DashForm : Form
@@ -4018,11 +3618,10 @@ class DashForm : Form
     const int WM_DISPLAYCHANGE = 0x007E, WM_DPICHANGED = 0x02E0;
     const int MIN_W = 960, MIN_H = 540, MAX_W = 2560, MAX_H = 1080;
     const double A_MIN = 16.0 / 9, A_MAX = 32.0 / 9;
-    // a tall window (SCREEN SHAPE > VERTICAL, 21 Dec): the same shapes stood up, narrower allowed. Its long side 720 to 4000, its short side 400 to 1080
     const int T_MIN_W = 400, T_MIN_H = 720, T_MAX_W = 1080, T_MAX_H = 4000;
     static Size MinSize(bool tall) { return new Size(FREE_MIN, FREE_MIN); }
-    const int FREE_MIN = 400;                // (Project Start Again: any shape, down to this each way)
-    bool windowed;                           // decided once at start: "window", or "auto" with no 32:9 screen
+    const int FREE_MIN = 400;
+    bool windowed;
     bool Windowed { get { return windowed; } }
     static bool HasWideScreen()
     {
@@ -4033,39 +3632,32 @@ class DashForm : Form
     readonly string root, data, settingsPath, logPath;
     Settings cfg = new Settings();
     CoreWebView2Environment env;
-    CoreWebView2Controller ctl;               // the composition controller, or a plain one if that failed
+    CoreWebView2Controller ctl;
     CoreWebView2CompositionController comp;
     CoreWebView2 core;
     IDCompositionDevice dcomp; IDCompositionTarget dtarget; object dvisual;
     bool tracking;
-    bool locked;                              // the page says the cockpit is locked
-    bool fenced; Native.RECT fence;           // our ClipCursor is in force
+    bool locked;
+    bool fenced; Native.RECT fence;
     System.Windows.Forms.Timer lockTimer;
     NotifyIcon tray;
     Process server;
     System.Windows.Forms.Timer keeper;
 
-    // One tab in its own window: the same window class, showing ?solo=<tab>
-    // with no tab bar. The main window opens them (right-click a tab), shares its web engine
-    // with them, and tells its page which tabs are out, so they leave its bar until closed.
     readonly string solo = "";
     readonly DashForm owner;
     readonly Dictionary<string, DashForm> pops = new Dictionary<string, DashForm>();
-    bool closingSolo;                          // closed by the person (not by the app quitting)
+    bool closingSolo;
     bool Solo { get { return solo.Length > 0; } }
-    static readonly string[] TABS = { "suit", "flight", "ground", "mfd", "fleet", "map", "org", "keys", "mining", "bp", "custom", "server", "cargo", "trade", "hangar", "salvage", "deck" };   // (27 Dec: "server", the SERVER page. 14 Dec: "mining" was missing, so its tab never popped out. 24 Dec: "custom", your own page)
-    // one org's page in its own window (5 Dec): solo "org:<id>", opened by a right-click on an org anywhere
+    static readonly string[] TABS = { "suit", "flight", "ground", "mfd", "fleet", "map", "org", "keys", "mining", "bp", "custom", "server", "cargo", "trade", "hangar", "salvage", "deck" };
     static bool IsOrgWin(string s) { return s != null && s.StartsWith("org:"); }
-    // one panel or one MFD page in its own small window: solo "panel:<id>" or "mfd:<page>".
-    // The page sends the box's size (panelsize); the window keeps that shape, from half to twice the size.
     static readonly System.Text.RegularExpressions.Regex PANEL_KEY = new System.Text.RegularExpressions.Regex("^(panel|mfd):[a-z0-9_]{1,20}$");
     static bool IsPanelWin(string s) { return s != null && PANEL_KEY.IsMatch(s); }
-    // several panels in one window: solo "group:<id>", its layout in popouts.json. See COMBINED POP-OUTS below.
     static readonly System.Text.RegularExpressions.Regex GROUP_KEY = new System.Text.RegularExpressions.Regex("^group:[a-z0-9]{1,12}$");
     static bool IsGroupWin(string s) { return s != null && GROUP_KEY.IsMatch(s); }
-    static bool CanJoin(string s) { return IsGroupWin(s) || (IsPanelWin(s) && !s.StartsWith("panel:bp_") && !s.StartsWith("panel:mn_")); }   // not the big BLUEPRINTS and MINING ones
+    static bool CanJoin(string s) { return IsGroupWin(s) || (IsPanelWin(s) && !s.StartsWith("panel:bp_") && !s.StartsWith("panel:mn_")); }
     const double PANEL_MIN = 0.5, PANEL_MAX = 2.0;
-    double natW, natH; bool natFree;           // the box's size in screen pixels, at 1x; natFree: any shape
+    double natW, natH; bool natFree;
     static string SoloQuery(string s)
     {
         if (IsOrgWin(s)) return "org&org=" + Uri.EscapeDataString(s.Substring(4));
@@ -4081,14 +3673,13 @@ class DashForm : Form
         owner = main;
         env = sharedEnv;
         if (Keys.Say == null) Keys.Say = Log;
-        root = Path.GetDirectoryName(Path.GetDirectoryName(Application.ExecutablePath));   // bin\ -> app folder
+        root = Path.GetDirectoryName(Path.GetDirectoryName(Application.ExecutablePath));
         data = Path.Combine(root, "data");
         Directory.CreateDirectory(data);
         settingsPath = Path.Combine(data, "window.json");
         logPath = Path.Combine(data, "app.log");
         LoadSettings();
         if (Solo) LoadPop();
-        // the setup, for crash reports: version, mode and every screen
         try
         {
             string ver = "dev";
@@ -4126,7 +3717,6 @@ class DashForm : Form
         Load += async delegate { await Start(); };
     }
 
-    // ------------------------------------------------------------ never take focus
     protected override bool ShowWithoutActivation { get { return true; } }
 
     protected override CreateParams CreateParams
@@ -4134,21 +3724,19 @@ class DashForm : Form
         get
         {
             var cp = base.CreateParams;
-            cp.ExStyle |= Windowed ? WS_EX_NOACTIVATE | 0x00040000 : WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW;   // window: WS_EX_APPWINDOW
-            // a floating window can be minimised and filled from the taskbar. No WS_SYSMENU: with one,
-            // Windows checks its Size item, which a borderless window has switched off, and refuses to
-            // resize from the edges. Close from the taskbar is handled in WndProc instead.
-            if (Windowed) cp.Style |= 0x00020000 | (IsPanelWin(solo) || IsGroupWin(solo) ? 0 : 0x00010000);   // WS_MINIMIZEBOX | WS_MAXIMIZEBOX (a panel's window never fills the screen)
+            cp.ExStyle |= Windowed ? WS_EX_NOACTIVATE | 0x00040000 : WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW;
+            if (Windowed) cp.Style |= 0x00020000 | (IsPanelWin(solo) || IsGroupWin(solo) ? 0 : 0x00010000);
             return cp;
         }
     }
 
     protected override void WndProc(ref Message m)
     {
-        if (m.Msg == 0x0218 && !Solo) Power((long)m.WParam);                  // WM_POWERBROADCAST: sleep and wake (see EngineDead)
+        if (m.Msg == 0x0218 && !Solo) Power((long)m.WParam);
+        if (tucked && m.Msg == 0x0112 && ((long)m.WParam & 0xFFF0) == 0xF060) { BeginInvoke((Action)Quit); m.Result = IntPtr.Zero; return; }
         if (Windowed)
         {
-            if (m.Msg == 0x0084 && !locked)                                 // WM_NCHITTEST: the edges resize
+            if (m.Msg == 0x0084 && !locked)
             {
                 Point c = PointToClient(new Point(Lo(m.LParam), Hi(m.LParam)));
                 int e = 8, w = ClientSize.Width, h = ClientSize.Height;
@@ -4156,10 +3744,9 @@ class DashForm : Form
                 int hit = t && l ? 13 : t && r ? 14 : b && l ? 16 : b && r ? 17 : l ? 10 : r ? 11 : t ? 12 : b ? 15 : 0;
                 if (hit != 0) { m.Result = new IntPtr(hit); return; }
             }
-            if (m.Msg == 0x0214) { Sizing(m); m.Result = new IntPtr(1); return; }   // WM_SIZING: keep the shape
-            // the taskbar's Close window and Alt+F4 (WM_SYSCOMMAND SC_CLOSE): a proper Quit
+            if (m.Msg == 0x0214) { Sizing(m); m.Result = new IntPtr(1); return; }
             if (m.Msg == 0x0112 && ((long)m.WParam & 0xFFF0) == 0xF060) { BeginInvoke((Action)(Solo ? (Action)CloseSolo : Quit)); m.Result = IntPtr.Zero; return; }
-            if (m.Msg == 0x0024)                                                   // WM_GETMINMAXINFO: filled = the whole screen
+            if (m.Msg == 0x0024)
             {
                 base.WndProc(ref m);
                 var s = Screen.FromHandle(Handle);
@@ -4170,33 +3757,30 @@ class DashForm : Form
                 Marshal.StructureToPtr(mm, m.LParam, false);
                 return;
             }
-            if (m.Msg == 0x0231) moveFrom = Bounds;                                 // WM_ENTERSIZEMOVE
-            if (m.Msg == 0x0216 && CanJoin(solo)) DropLook();                       // WM_MOVING: over another pop-out?
-            if (m.Msg == 0x0232) { if (!DropDone()) Remember(); }                   // WM_EXITSIZEMOVE
+            if (m.Msg == 0x0231) moveFrom = Bounds;
+            if (m.Msg == 0x0216 && CanJoin(solo)) DropLook();
+            if (m.Msg == 0x0232) { if (!DropDone()) Remember(); }
         }
         if (m.Msg == WM_MOUSEACTIVATE) { m.Result = new IntPtr(MA_NOACTIVATE); return; }
         if (m.Msg == WM_POINTERACTIVATE) { m.Result = new IntPtr(PA_NOACTIVATE); return; }
         if (comp != null)
         {
-            if (m.Msg == 0x0020 && ((long)m.LParam & 0xFFFF) == 1)            // WM_SETCURSOR over the page
+            if (m.Msg == 0x0020 && ((long)m.LParam & 0xFFFF) == 1)
             {
                 Native.SetCursor(PageCursor()); m.Result = new IntPtr(1); return;
             }
-            if ((m.Msg >= 0x0200 && m.Msg <= 0x020E) || m.Msg == 0x02A3)     // mouse, and WM_MOUSELEAVE
+            if ((m.Msg >= 0x0200 && m.Msg <= 0x020E) || m.Msg == 0x02A3)
             {
                 ForwardMouse(m); m.Result = IntPtr.Zero; return;
             }
-            if (m.Msg == 0x024C && touching) TouchEnded();                   // WM_POINTERCAPTURECHANGED: the touch was taken away
+            if (m.Msg == 0x024C && touching) TouchEnded();
             if (m.Msg >= 0x0245 && m.Msg <= 0x024A && ForwardPointer(m)) { m.Result = IntPtr.Zero; return; }
         }
         base.WndProc(ref m);
+        if (tucked && !tucking && m.Msg == 0x0005 && (long)m.WParam != 1) BeginInvoke((Action)delegate { Tuck(false); });
         if (m.Msg == WM_DISPLAYCHANGE || m.Msg == WM_DPICHANGED) { Place(); if (m.Msg == WM_DISPLAYCHANGE) TellHost(); }
     }
 
-    // The page's cursor, or the arrow once its web view has gone. A window whose web
-    // view had been shut down still asked it on every mouse move, and each ask threw:
-    // hundreds of errors a second in app.log (Tomo_CC, report #25, 3 Dec). The first
-    // failure lets the web view go, so the window stops sending it the mouse too.
     IntPtr PageCursor()
     {
         var c = comp;
@@ -4209,7 +3793,6 @@ class DashForm : Form
         return Cursors.Default.Handle;
     }
 
-    // while dragging an edge: between 16:9 and 32:9, and inside the size limits
     const int SOLO_MIN_W = 400, SOLO_MIN_H = 260;
     void Sizing(Message m)
     {
@@ -4223,10 +3806,10 @@ class DashForm : Form
             Marshal.StructureToPtr(r, m.LParam, false);
             return;
         }
-        if (IsPanelWin(solo) && natW > 0 && natH > 0)  // a panel's window: the box's shape, half to twice its size
+        if (IsPanelWin(solo) && natW > 0 && natH > 0)
         {
             double a = natW / natH, pw = r.Right - r.Left, ph = r.Bottom - r.Top;
-            if (edge == 3 || edge == 6) pw = ph * a;    // top or bottom: the height leads
+            if (edge == 3 || edge == 6) pw = ph * a;
             pw = Clamp(pw, natW * PANEL_MIN, natW * PANEL_MAX);
             int pwi = (int)Math.Round(pw), phi = (int)Math.Round(pw / a);
             if (edge == 1 || edge == 4 || edge == 7) r.Left = r.Right - pwi; else r.Right = r.Left + pwi;
@@ -4234,7 +3817,7 @@ class DashForm : Form
             Marshal.StructureToPtr(r, m.LParam, false);
             return;
         }
-        if (IsGroupWin(solo))                           // a combined window: the corners keep its shape, the sides don't
+        if (IsGroupWin(solo))
         {
             int gw = Math.Max(120, r.Right - r.Left), gh = Math.Max(50, r.Bottom - r.Top);
             if (edge != 1 && edge != 2 && edge != 3 && edge != 6 && moveFrom.Width > 0 && moveFrom.Height > 0)
@@ -4247,7 +3830,7 @@ class DashForm : Form
             Marshal.StructureToPtr(r, m.LParam, false);
             return;
         }
-        if (Solo)                                       // a solo window: any shape, not too small
+        if (Solo)
         {
             if (r.Right - r.Left < SOLO_MIN_W) { if (edge == 1 || edge == 4 || edge == 7) r.Left = r.Right - SOLO_MIN_W; else r.Right = r.Left + SOLO_MIN_W; }
             if (r.Bottom - r.Top < SOLO_MIN_H) { if (edge == 3 || edge == 4 || edge == 5) r.Top = r.Bottom - SOLO_MIN_H; else r.Bottom = r.Top + SOLO_MIN_H; }
@@ -4257,17 +3840,16 @@ class DashForm : Form
         if (r.Right - r.Left < FREE_MIN) { if (edge == 1 || edge == 4 || edge == 7) r.Left = r.Right - FREE_MIN; else r.Right = r.Left + FREE_MIN; }
         if (r.Bottom - r.Top < FREE_MIN) { if (edge == 3 || edge == 4 || edge == 5) r.Top = r.Bottom - FREE_MIN; else r.Bottom = r.Top + FREE_MIN; }
         if (FREE_MIN > 0) { Marshal.StructureToPtr(r, m.LParam, false); return; }
-        // the long side and the short one: wide, width and height; tall (VERTICAL), the other way round
         bool tall = Height > Width;
         double w = r.Right - r.Left, h = r.Bottom - r.Top, L = tall ? h : w, S = tall ? w : h;
         double lMin = tall ? T_MIN_H : MIN_W, lMax = tall ? T_MAX_H : MAX_W, sMin = tall ? T_MIN_W : MIN_H, sMax = tall ? T_MAX_W : MAX_H;
-        if (tall ? edge == 1 || edge == 2 : edge == 3 || edge == 6)   // the short side's edges: it leads
+        if (tall ? edge == 1 || edge == 2 : edge == 3 || edge == 6)
         {
             S = Clamp(S, sMin, sMax);
             L = Clamp(Clamp(L, S * A_MIN, S * A_MAX), lMin, lMax);
             S = Clamp(S, L / A_MAX, L / A_MIN);
         }
-        else                                            // the long side's edges and the corners: the long side leads
+        else
         {
             L = Clamp(L, lMin, lMax);
             S = Clamp(Clamp(S, L / A_MAX, L / A_MIN), sMin, sMax);
@@ -4292,7 +3874,6 @@ class DashForm : Form
 
     [StructLayout(LayoutKind.Sequential)] struct MINMAXINFO { public Native.POINT ptReserved, ptMaxSize, ptMaxPosition, ptMinTrackSize, ptMaxTrackSize; }
 
-    // double-click on the top bar: fill the screen it's on, or back to its own size
     void ToggleFill()
     {
         if (!Windowed || locked) return;
@@ -4301,10 +3882,6 @@ class DashForm : Form
         Log(WindowState == FormWindowState.Maximized ? "window fills its screen" : "window back to its own size");
     }
 
-    // Filled, it is never kept on top (testers, 30 Nov: filled over the game, they lost the mouse
-    // and couldn't get back). On top and filled, it hid the whole game screen while the game, still
-    // in front underneath, held the mouse. Not on top, Alt+Tab or a click brings the game back over it.
-    // Called whenever the size changes, so the taskbar's restore counts too.
     bool wasFilled, fillReady;
     void FillChanged()
     {
@@ -4323,22 +3900,16 @@ class DashForm : Form
         Log("window back to its own size (tray)");
     }
 
-    // the page asks to move the window: an empty part of its top bar was pressed
     void BeginMove()
     {
         if (!Windowed || locked) return;
-        // dragging a filled window: back to its own size first, under the cursor, as
-        // other apps do (moved while still "maximised", it couldn't be resized)
-        // Only once the mouse really moves: a press that's only a click may be the
-        // first of a double-click that puts it back (a restore on every press
-        // turned that double-click into fill again, and left it stuck filled).
         if (WindowState == FormWindowState.Maximized)
         {
             Native.POINT c0; Native.GetCursorPos(out c0);
             var t = new System.Windows.Forms.Timer { Interval = 15 };
             t.Tick += delegate
             {
-                if ((Control.MouseButtons & MouseButtons.Left) == 0) { t.Stop(); t.Dispose(); return; }   // just a click
+                if ((Control.MouseButtons & MouseButtons.Left) == 0) { t.Stop(); t.Dispose(); return; }
                 Native.POINT c; Native.GetCursorPos(out c);
                 if (Math.Abs(c.X - c0.X) + Math.Abs(c.Y - c0.Y) < 8) return;
                 t.Stop(); t.Dispose();
@@ -4347,14 +3918,14 @@ class DashForm : Form
                 Location = new Point(c.X - (int)(Width * fx), c.Y - 20);
                 Capture = false;
                 Native.ReleaseMouse();
-                Native.SendMessage(Handle, 0x00A1, new IntPtr(2), IntPtr.Zero);   // and on with the move
+                Native.SendMessage(Handle, 0x00A1, new IntPtr(2), IntPtr.Zero);
             };
             t.Start();
             return;
         }
         Capture = false;
         Native.ReleaseMouse();
-        Native.SendMessage(Handle, 0x00A1, new IntPtr(2), IntPtr.Zero);   // WM_NCLBUTTONDOWN on the caption
+        Native.SendMessage(Handle, 0x00A1, new IntPtr(2), IntPtr.Zero);
     }
 
     void SetPin(bool on)
@@ -4364,22 +3935,15 @@ class DashForm : Form
         TellHost();
     }
 
-    // the page's top bar shows pin and window controls only in window mode
     void TellHost()
     {
         if (core == null) return;
         string mode = Windowed ? "window" : "edge";
-        // "mirror": this app passes the page's stream-view state on to the service (below);
-        // "browser": it opens sign-in pages in the person's own browser (openurl, 1 Dec)
         bool filled = Windowed && WindowState == FormWindowState.Maximized;
         try { core.PostWebMessageAsString("{\"type\":\"host\",\"mode\":\"" + mode + "\",\"pinned\":" + (cfg.pinned ? "true" : "false") + ",\"filled\":" + (filled ? "true" : "false") + ",\"mirror\":true,\"min\":true,\"browser\":true,\"copy\":true,\"overlay\":" + (cfg.overlay ? "true" : "false") + ",\"ovsize\":\"" + cfg.overlaySize + "\",\"inputs\":true,\"scanner\":true,\"rocks\":true,\"scanov\":true,\"shot\":true,\"spotter\":true,\"spot\":" + (cfg.spot ? "true" : "false") + ",\"scan\":" + ((Solo && owner != null ? owner.cfg.scan : cfg.scan) ? "true" : "false") + (Solo ? "" : "," + ScreensJson()) + "}"); } catch { }
         TellSee();
     }
 
-    // ------------------------------------------------------------ choosing the screen
-    // First start and Settings > SCREEN draw these as a map; the tray has the same choices.
-    // "screens": each screen; "monitor": the one picked ("" = automatic); "auto": where automatic
-    // puts it; "on": where it is now
     string ScreensJson()
     {
         var list = new List<object>();
@@ -4391,8 +3955,6 @@ class DashForm : Form
         return j.Substring(1, j.Length - 2);
     }
 
-    // monitor: a screen's DeviceName, or "" for automatic; mode: "edge" (fill it), "window" (floating) or "auto".
-    // Filling and floating are decided at start, so switching between them restarts the app.
     void SetScreen(string monitor, string mode)
     {
         if (Solo) return;
@@ -4405,7 +3967,7 @@ class DashForm : Form
         string where = (monitor == "" ? "automatic" : monitor) + ", " + (wantWin ? "floating window" : "filling the screen");
         if (wantWin != Windowed)
         {
-            if (wantWin) cfg.winW = 0;                     // the floating window starts in the middle of the screen picked
+            if (wantWin) cfg.winW = 0;
             SaveSettings();
             Log("screen: " + where + " - restarting to switch");
             Relaunch();
@@ -4428,11 +3990,6 @@ class DashForm : Form
         TellHost();
     }
 
-    // SCREEN SHAPE: Settings > GENERAL > VERTICAL makes the window itself tall, HORIZONTAL puts back
-    // the wide one it was (cfg.wide). The page lays itself out by its window's shape.
-    // Floating: the full height of its screen, down the right side; from a screen too short for that (the Edge) to the
-    // biggest screen that's tall enough, and a screen stood on its side is filled. Filling a screen: moves to a screen
-    // stood on its side, or else becomes a floating window (a restart, as switching between the two always is).
     void Shape(string v)
     {
         if (Solo || (v != "v" && v != "h")) return;
@@ -4441,7 +3998,7 @@ class DashForm : Form
         Rectangle cur = Windowed ? (filled ? on.WorkingArea : Bounds) : on.Bounds;
         if (v == "v")
         {
-            if (cur.Height > cur.Width) return;                                // tall already
+            if (cur.Height > cur.Width) return;
             Rectangle keep = filled ? RestoreBounds : Bounds;
             cfg.wide = string.Format("{0},{1},{2},{3},{4},{5},{6}", keep.X, keep.Y, keep.Width, keep.Height, filled ? 1 : 0, Windowed ? "window" : "edge", Windowed ? "" : cfg.monitor);
             Screen up = null, big = null;
@@ -4454,10 +4011,8 @@ class DashForm : Form
             Screen to = on.WorkingArea.Height >= 1000 || big == null ? on : big;
             Rectangle a = to.WorkingArea;
             bool fill = a.Height > a.Width;
-            // not the whole height: three quarters of it, at most 1600, 16:5, down the right side
             int th = Math.Max(T_MIN_H, Math.Min(1600, (int)Math.Round(a.Height * 0.75))), w = fill ? a.Width : Math.Max(T_MIN_W, (int)Math.Round(th * 0.3125));
             Rectangle r = fill ? a : new Rectangle(a.Right - w - 12, a.Top + (a.Height - th) / 2, w, th);
-            // as you last left it, if it's still on a screen
             string[] q = (cfg.tall ?? "").Split(','); int tx, ty, tw, tH;
             if (!fill && Windowed && q.Length == 4 && int.TryParse(q[0], out tx) && int.TryParse(q[1], out ty) && int.TryParse(q[2], out tw) && int.TryParse(q[3], out tH) && tH > tw && tw >= T_MIN_W)
                 foreach (var s in Screen.AllScreens) if (s.WorkingArea.Contains(new Point(tx + tw / 2, ty + 20))) { r = new Rectangle(tx, ty, tw, tH); break; }
@@ -4475,7 +4030,7 @@ class DashForm : Form
         }
         else
         {
-            if (cur.Height <= cur.Width) return;                               // wide already
+            if (cur.Height <= cur.Width) return;
             string[] p = (cfg.wide ?? "").Split(',');
             int x, y, w, h;
             bool got = p.Length >= 7 && int.TryParse(p[0], out x) & int.TryParse(p[1], out y) & int.TryParse(p[2], out w) & int.TryParse(p[3], out h) && w > 100 && h > 50;
@@ -4485,7 +4040,7 @@ class DashForm : Form
                 if (!Windowed) SetScreen(p[6], "edge"); else { cfg.mode = "edge"; cfg.monitor = p[6]; SaveSettings(); Relaunch(); }
                 return;
             }
-            if (!Windowed) { SetScreen("", "edge"); return; }                 // nothing kept: the screen it picks itself
+            if (!Windowed) { SetScreen("", "edge"); return; }
             int.TryParse(got ? p[0] : "0", out x); int.TryParse(got ? p[1] : "0", out y); int.TryParse(got ? p[2] : "0", out w); int.TryParse(got ? p[3] : "0", out h);
             Rectangle r = new Rectangle(x, y, w, h);
             bool seen = false;
@@ -4504,17 +4059,11 @@ class DashForm : Form
         }
     }
 
-    // IDENTIFY: each screen's number on it for a few seconds, as Windows' display settings do
     void Identify()
     {
         foreach (var s in Screen.AllScreens) { try { new ScreenNumber(ScreenNo(s), s).Show(); } catch { } }
     }
 
-    // ------------------------------------------------------------ the stream view's state
-    // While OBS watches, the page sends its state up to 15 times a second. Sent by the page
-    // itself (fetch), the web engine kept something of every request: the page grew ~33 MB a
-    // minute and died every ~27 minutes for the whole stream. So the page
-    // hands it here and this sends it: latest wins, one at a time, on a thread of its own.
     static readonly object mirrorGate = new object();
     static string mirrorNext;
     static readonly AutoResetEvent mirrorWake = new AutoResetEvent(false);
@@ -4572,7 +4121,7 @@ class DashForm : Form
         var keys = (CoreWebView2MouseEventVirtualKeys)((long)m.WParam & 0xFFFF);
         uint data = 0;
         Point p;
-        if (m.Msg == 0x020A || m.Msg == 0x020E)                     // wheels come in screen coordinates
+        if (m.Msg == 0x020A || m.Msg == 0x020E)
         {
             data = unchecked((uint)Hi(m.WParam));
             p = PointToClient(new Point(Lo(m.LParam), Hi(m.LParam)));
@@ -4580,39 +4129,33 @@ class DashForm : Form
         else if (m.Msg == 0x02A3) { p = Point.Empty; tracking = false; }
         else
         {
-            if (m.Msg >= 0x020B && m.Msg <= 0x020D) data = (uint)Hi(m.WParam);   // which X button
+            if (m.Msg >= 0x020B && m.Msg <= 0x020D) data = (uint)Hi(m.WParam);
             p = new Point(Lo(m.LParam), Hi(m.LParam));
         }
         if (m.Msg == 0x0200 && !tracking)
         {
             var t = new Native.TRACKMOUSEEVENT();
-            t.cbSize = (uint)Marshal.SizeOf(t); t.dwFlags = 0x2; t.hwnd = Handle;   // TME_LEAVE
+            t.cbSize = (uint)Marshal.SizeOf(t); t.dwFlags = 0x2; t.hwnd = Handle;
             tracking = Native.TrackMouseEvent(ref t);
         }
-        if (m.Msg == 0x0201 || m.Msg == 0x0204 || m.Msg == 0x0207) Capture = true;     // keep a drag going off the edge
+        if (m.Msg == 0x0201 || m.Msg == 0x0204 || m.Msg == 0x0207) Capture = true;
         if (m.Msg == 0x0202 || m.Msg == 0x0205 || m.Msg == 0x0208) Capture = false;
         try { comp.SendMouseInput(kind, keys, data, p); } catch { }
     }
 
-    // Touch goes to the page as touch, so it can tell a finger from the
-    // mouse - the cockpit lock depends on that.
     bool ForwardPointer(Message m)
     {
         uint id = (uint)((long)m.WParam & 0xFFFF), type;
-        if (!Native.GetPointerType(id, out type) || type != 2) return false;        // PT_TOUCH only
-        // a touch while flying: Windows moves its pointer to the finger, off the
-        // game's screen, and Star Citizen drops into its free cursor (as if F were
-        // pressed). When the finger lifts, the pointer and the game's mouse lock
-        // go back where they were.
-        if (m.Msg == 0x0246)                                                                                   // WM_POINTERDOWN
+        if (!Native.GetPointerType(id, out type) || type != 2) return false;
+        if (m.Msg == 0x0246)
         {
-            touching = true;
+            touching = true; touchAt = Environment.TickCount; everTouched = true;
             string g = Keys.GameInFront();
             touchInGame = haveHome && g != null;
             if (touchInGame) Pin();
             else SayTouch(g);
         }
-        else if (m.Msg == 0x0247) TouchEnded();                                                                // WM_POINTERUP
+        else if (m.Msg == 0x0247) TouchEnded();
         Native.POINTER_TOUCH_INFO ti;
         if (!Native.GetPointerTouchInfo(id, out ti)) return false;
         var pi = ti.pointerInfo;
@@ -4656,12 +4199,6 @@ class DashForm : Form
         return Rectangle.FromLTRB(pa.X, pa.Y, pb.X, pb.Y);
     }
 
-
-    // ROUNDED CORNERS: a pop-out's corners, from its page ({type:'corner', r: css px}): the
-    // window is clipped to a rounded rectangle of that radius, again whenever its size changes. Windows 11's own rounding
-    // (DWM) was tried and doesn't take on these borderless windows: a square stayed round the rounded panel.
-    // Only a window whose page asked is ever touched (never the main window), and "no corners" is only set back where a
-    // shape was set: the first version set an empty shape on the main window at every resize, and the page went black.
     [System.Runtime.InteropServices.DllImport("gdi32.dll")] static extern IntPtr CreateRoundRectRgn(int l, int t, int r, int b, int w, int h);
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int SetWindowRgn(IntPtr h, IntPtr rgn, bool redraw);
     [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetDpiForWindow(IntPtr h);
@@ -4672,7 +4209,7 @@ class DashForm : Form
         uint dpi = 96; try { dpi = GetDpiForWindow(Handle); } catch { }
         int r = (int)Math.Round(cornerCss * (dpi == 0 ? 96 : dpi) / 96.0);
         if (r <= 0 || WindowState == FormWindowState.Maximized) { if (rgnOn) { SetWindowRgn(Handle, IntPtr.Zero, true); rgnOn = false; } return; }
-        SetWindowRgn(Handle, CreateRoundRectRgn(0, 0, Width + 1, Height + 1, r * 2, r * 2), true);   // (the window owns the shape from here)
+        SetWindowRgn(Handle, CreateRoundRectRgn(0, 0, Width + 1, Height + 1, r * 2, r * 2), true);
         rgnOn = true;
     }
     void SetCorner(string msg)
@@ -4681,10 +4218,10 @@ class DashForm : Form
         cornerCss = mm.Success ? Math.Min(40, int.Parse(mm.Groups[1].Value)) : 0;
         ApplyCorner();
     }
-    // ADD TO DESKTOP: a shortcut to this exe, named after this window
     void MakeShortcut()
     {
         bool ok = false; string said = "";
+        if (!Native.RealTap()) { Log("desktop shortcut: asked for with no tap on the app - not made"); try { core.PostWebMessageAsString("{\"type\":\"shortcut\",\"ok\":false,\"name\":\"tap the button in the app's own window\"}"); } catch { } return; }
         try
         {
             string nm = System.Text.RegularExpressions.Regex.Replace(cfg.name ?? "", "[^A-Za-z0-9 ()_-]", "").Trim();
@@ -4714,9 +4251,27 @@ class DashForm : Form
         ApplyCorner();
     }
 
-    // ------------------------------------------------------------ where it goes
+    bool tucked, tucking;
+    void Tuck(bool away)
+    {
+        if (Windowed || Solo || tucking || tucked == away || IsDisposed || !IsHandleCreated) return;
+        tucking = true;
+        try
+        {
+            Hide();
+            long ex = Native.GetWindowLongPtr(Handle, -20).ToInt64(), st = Native.GetWindowLongPtr(Handle, -16).ToInt64();
+            ex = away ? ex & ~0x80L | 0x40000L : ex & ~0x40000L | 0x80L;
+            st = away ? st | 0x20000L : st & ~0x20000L;
+            Native.SetWindowLongPtr(Handle, -20, new IntPtr(ex)); Native.SetWindowLongPtr(Handle, -16, new IntPtr(st));
+            tucked = away;
+            if (away) Native.ShowWindow(Handle, 7);
+            else { if (WindowState == FormWindowState.Minimized) Native.ShowWindow(Handle, 4); Show(); Place(); }
+        }
+        catch (Exception e) { Log("minimise: " + e.Message); if (!away) tucked = false; Show(); }
+        finally { tucking = false; }
+    }
+
     Screen Target() { return Picked() ?? AutoScreen(); }
-    // the screen picked in the tray, Settings > SCREEN or at first start; null = automatic, or it's unplugged
     Screen Picked()
     {
         if (cfg.monitor.Length > 0)
@@ -4730,7 +4285,6 @@ class DashForm : Form
             if (IsWide(s) && (best == null || WideRank(s) < WideRank(best))) best = s;
         return best ?? Screen.PrimaryScreen;
     }
-    // the number the page, the tray and IDENTIFY all show: Windows' own (\\.\DISPLAY2 is 2)
     static int ScreenNo(Screen s)
     {
         string d = s.DeviceName ?? ""; int i = d.Length;
@@ -4742,8 +4296,6 @@ class DashForm : Form
         double r = s.Bounds.Height > 0 ? (double)s.Bounds.Width / s.Bounds.Height : 0;
         return r >= 3.3 && r <= 3.8;
     }
-    // more than one 32:9 screen: the Edge's own size first,
-    // then one that isn't the main screen, then the smallest
     static long WideRank(Screen s)
     {
         bool edge = s.Bounds.Width == 2560 && s.Bounds.Height == 720;
@@ -4754,18 +4306,17 @@ class DashForm : Form
     void Place()
     {
         if (Windowed) { PlaceWindow(); return; }
+        if (tucked) return;
         Rectangle b = Target().Bounds;
         if (Bounds != b) Bounds = b;
     }
 
-    // window mode: where it was left, or 16:9 in the middle of the main screen;
-    // brought back if no screen shows it any more
     void PlaceWindow()
     {
         Rectangle wa = (startOn ?? (owner != null ? owner.openOn : null) ?? Screen.PrimaryScreen).WorkingArea;
         if (!placed && IsPanelWin(solo) && !(cfg.winW > 0 && cfg.winH > 0))
         {
-            placed = true;                              // its real size comes with the page's panelsize
+            placed = true;
             int w = natW > 0 ? (int)natW : 360, h = natH > 0 ? (int)natH : 200, n = owner != null ? owner.pops.Count % 8 : 0;
             Bounds = new Rectangle(wa.Left + (wa.Width - w) / 2 + 30 * n, wa.Top + (wa.Height - h) / 2 + 30 * n, w, h);
         }
@@ -4782,48 +4333,39 @@ class DashForm : Form
             if (cfg.winW > 0 && cfg.winH > 0) { Bounds = new Rectangle(cfg.winX, cfg.winY, cfg.winW, cfg.winH); if (cfg.filled && Windowed && !Solo) { WindowState = FormWindowState.Maximized; Log("window fills its screen, as it was left"); } fillReady = true; }
             else
             {
-                // the screen picked, else the MAIN screen. It
-                // used to take the biggest other screen, which was often one nobody could see (a TV, a screen
-                // switched off), and testers needed support to find it.
                 Screen other = Picked();
                 Rectangle a = other != null ? other.WorkingArea : wa;
                 double w = Math.Min(a.Width * 0.95, Math.Min(MAX_H, Math.Max(MIN_H, a.Height * 0.8)) * A_MIN);
                 double h = w / A_MIN;
                 Bounds = new Rectangle(a.Left + (a.Width - (int)w) / 2, a.Top + (a.Height - (int)h) / 2, (int)w, (int)h);
-                if (Screen.AllScreens.Length == 1 && !cfg.pinned) { cfg.pinned = true; TopMost = true; }    // one screen: over the game
+                if (Screen.AllScreens.Length == 1 && !cfg.pinned) { cfg.pinned = true; TopMost = true; }
                 Remember();
             }
         }
-        // minimised, a window has no place on any screen: left alone, or the check below took it for lost and sent it to the middle of the main screen,
-        // which is where it then came back
         if (WindowState == FormWindowState.Minimized) return;
         bool seen = false;
         foreach (var s in Screen.AllScreens)
         {
             var i = Rectangle.Intersect(s.WorkingArea, Bounds);
-            if (i.Width >= Math.Min(120, Width) && i.Height >= Math.Min(60, Height)) { seen = true; break; }   // (a panel under 120 wide was put back in the middle each time)
+            if (i.Width >= Math.Min(120, Width) && i.Height >= Math.Min(60, Height)) { seen = true; break; }
         }
         if (!seen) Location = new Point(wa.Left + Math.Max(0, (wa.Width - Width) / 2), wa.Top + Math.Max(0, (wa.Height - Height) / 2));
     }
 
     void ApplyCapture()
     {
-        // 0x11 = WDA_EXCLUDEFROMCAPTURE: OBS and screenshots see nothing there
         Native.SetWindowDisplayAffinity(Handle, cfg.hideFromCapture ? 0x11u : 0u);
     }
 
-    // ------------------------------------------------------------ the game's pointer, after a touch
     bool touching, touchInGame, haveHome, haveClip, saidGiveBack;
     Native.POINT home; Native.RECT homeClip;
 
-    // where the game keeps the pointer (and its mouse lock), noted while
-    // Star Citizen is in front and the pointer is on its side
     void Home()
     {
         if (Keys.GameInFront() == null) { haveHome = false; haveClip = false; return; }
         if (touching || pinned) return;
         Native.POINT c; if (!Native.GetCursorPos(out c)) return;
-        if (Bounds.Contains(c.X, c.Y)) return;                  // on the dash: not where the game left it
+        if (Bounds.Contains(c.X, c.Y)) return;
         home = c; haveHome = true;
         Native.RECT r;
         if (!fenced && Native.GetClipCursor(out r)) { homeClip = r; haveClip = true; }
@@ -4831,7 +4373,6 @@ class DashForm : Form
 
     void GiveBackSoon()
     {
-        // a moment later, once Windows has finished moving its pointer to the finger
         var t = new System.Windows.Forms.Timer(); t.Interval = 40;
         t.Tick += delegate { t.Stop(); t.Dispose(); GiveBack(); };
         t.Start();
@@ -4852,18 +4393,12 @@ class DashForm : Form
         if (touchInGame) { touchInGame = false; GiveBackSoon(); }
     }
 
-    // Held still for the whole touch (Gufflenut, report #36, 7 Dec: "made ship aim down/look down
-    // (cursor being dragged to the xeneon edge)"). Windows walks its pointer towards the finger;
-    // with the game's mouse lock that stops at the bottom of the game's screen, and the ship
-    // pitches down for as long as the finger stays on. Putting it back after the tap was too late:
-    // now it goes straight back where the game had it, and a one-pixel lock keeps it there
-    // until the finger lifts. The game's own lock comes back after.
     bool pinned, saidPin;
     long pinAt;
     static bool pinAny; static Native.RECT pinRect;
     void Pin()
     {
-        if (pinned) return;                                     // a second finger: already held
+        if (pinned) return;
         Native.SetCursorPos(home.X, home.Y);
         var r = new Native.RECT(); r.Left = home.X; r.Top = home.Y; r.Right = home.X + 1; r.Bottom = home.Y + 1;
         if (!Native.ClipCursor(ref r)) return;
@@ -4876,17 +4411,10 @@ class DashForm : Form
         if (!pinned) return;
         pinned = false;
         Native.RECT now; Native.GetClipCursor(out now);
-        if (!Same(now, pinRect)) return;                        // someone else has set one since: leave theirs
+        if (!Same(now, pinRect)) return;
         if (haveClip) { var r = homeClip; Native.ClipCursor(ref r); } else Native.ReleaseCursor(IntPtr.Zero);
     }
 
-    // never left on: not once the finger is off, and never past 5 seconds of one touch
-    // SEE-THROUGH. Each window has its own: the main one from Settings (the page's config), each
-    // pop-out from its own SEE-THROUGH button, kept in popouts.json with its place. The page sends
-    // { type:'see', a: 20-100, hover, ghost }. Never below 20%, so it can be found.
-    //  hover: solid while the mouse is over it, if the mouse is showing (in flight the game hides and holds it)
-    //  ghost: click-through, pop-outs only - the mouse goes to the game. It can't be clicked to turn it off, so the
-    //         main window's Settings and the tray icon can
     int alpha = 255; bool seeHover = true, ghost, hoverNow; int shownAlpha = -1;
     int SeePct { get { return (int)Math.Round(alpha * 100.0 / 255); } }
     void SeeThrough(string v) { ApplySee(v, null, null); }
@@ -4904,7 +4432,7 @@ class DashForm : Form
     {
         int pct; if (int.TryParse(a, out pct)) alpha = Math.Max(20, Math.Min(100, pct)) * 255 / 100;
         if (hover is bool) seeHover = (bool)hover;
-        if (ghostOn is bool) ghost = Solo && (bool)ghostOn;      // never the main window: nothing would be left to click
+        if (ghostOn is bool) ghost = Solo && (bool)ghostOn;
         KeepAlpha(true);
         if (Solo) { SavePop(); if (owner != null && !owner.IsDisposed) owner.TellPopped(); }
         TellSee();
@@ -4917,7 +4445,7 @@ class DashForm : Form
     bool MouseOver()
     {
         var ci = new Native.CURSORINFO(); ci.cbSize = Marshal.SizeOf(typeof(Native.CURSORINFO));
-        if (!Native.GetCursorInfo(ref ci) || (ci.flags & 1) == 0) return false;   // hidden: the game has the mouse
+        if (!Native.GetCursorInfo(ref ci) || (ci.flags & 1) == 0) return false;
         return Bounds.Contains(ci.pt.X, ci.pt.Y);
     }
     struct GlassEdge { public int l, r, t, b; }
@@ -4937,7 +4465,6 @@ class DashForm : Form
             Invalidate();
         }
     }
-    // the page's backing, in % of the window's own level: 100 is solid
     void TellGlass(bool solid)
     {
         int g = !glassOn || solid ? 100 : (int)Math.Round(alpha * 100.0 / WordAlpha);
@@ -4946,7 +4473,7 @@ class DashForm : Form
     }
     protected override void OnPaintBackground(PaintEventArgs e)
     {
-        if (glassOn) e.Graphics.Clear(Color.Black); else base.OnPaintBackground(e);      // black is clear there
+        if (glassOn) e.Graphics.Clear(Color.Black); else base.OnPaintBackground(e);
     }
     void KeepAlpha(bool set)
     {
@@ -4957,14 +4484,13 @@ class DashForm : Form
         long ex = (long)Native.GetWindowLongPtr(Handle, -20);
         if (eff >= 255 && !ghost)
         {
-            if ((ex & 0x80020L) != 0) Native.SetWindowLongPtr(Handle, -20, (IntPtr)(ex & ~0x80020L));   // WS_EX_LAYERED | WS_EX_TRANSPARENT off
+            if ((ex & 0x80020L) != 0) Native.SetWindowLongPtr(Handle, -20, (IntPtr)(ex & ~0x80020L));
             shownAlpha = -1; return;
         }
         long want = ex | 0x80000L; want = ghost ? want | 0x20L : want & ~0x20L;
-        if (want != ex) { Native.SetWindowLongPtr(Handle, -20, (IntPtr)want); set = true; }   // a style change elsewhere took it off
-        if (set || eff != shownAlpha) { Native.SetLayeredWindowAttributes(Handle, 0, (byte)eff, 2); shownAlpha = eff; }   // LWA_ALPHA
+        if (want != ex) { Native.SetWindowLongPtr(Handle, -20, (IntPtr)want); set = true; }
+        if (set || eff != shownAlpha) { Native.SetLayeredWindowAttributes(Handle, 0, (byte)eff, 2); shownAlpha = eff; }
     }
-    // the tray's way back from click-through
     void AllClickable()
     {
         foreach (var f in new List<DashForm>(pops.Values)) if (!f.IsDisposed && f.ghost) f.ApplySee("", null, false);
@@ -4976,7 +4502,6 @@ class DashForm : Form
         if (pinned && (!touching || Environment.TickCount - pinAt > 5000)) { Unpin(); if (touchInGame) { touchInGame = false; GiveBackSoon(); } }
     }
 
-    // why a touch was not treated as one over the game (once per run each, for reports)
     bool saidNoGame, saidNoHome;
     void SayTouch(string game)
     {
@@ -4984,10 +4509,6 @@ class DashForm : Form
         else if (!saidNoHome) { saidNoHome = true; Log("touch: Star Citizen is in front but the app has not seen where it keeps the pointer yet"); }
     }
 
-    // ------------------------------------------------------------ the cursor fence
-    // The other screens' outer box, if the dashboard's screen lies outside it
-    // (true here: the Edge is below everything else). Otherwise the screen the
-    // cursor is on now.
     Native.RECT FenceRect()
     {
         Rectangle me = Bounds, box = Rectangle.Empty;
@@ -5019,22 +4540,12 @@ class DashForm : Form
         Rectangle v = SystemInformation.VirtualScreen;
         bool free = now.Left <= v.Left && now.Top <= v.Top && now.Right >= v.Right && now.Bottom >= v.Bottom;
         Native.RECT mine = FenceRect();
-        // window mode never fences the cursor, so it never touches one: there,
-        // "ours" works out to the whole screen the cursor is on - exactly the
-        // game's own clip - and the test copy released it five times a second
-        //
         if (Windowed) { if (fenced && Same(now, fence)) Native.ReleaseCursor(IntPtr.Zero); fenced = false; return; }
-        // a fence exactly like ours is ours, even if an earlier run of this app
-        // left it behind (it was force-closed while locked) - but never while
-        // Star Citizen is in front: the game clips the cursor to its own screen,
-        // and where that matches ours, taking it for ours released the game's
-        // hold on the mouse
         if (!fenced && Same(now, mine) && Keys.GameInFront() == null) { fenced = true; fence = now; lastFence = now; anyFence = true; }
         if (locked && !Windowed)
         {
             Native.RECT want = mine;
             if (fenced && Same(now, fence) && Same(want, fence)) return;
-            // somebody else (the game) is holding the cursor: theirs wins, ours returns when they let go
             if (!free && !(fenced && Same(now, fence))) { return; }
             if (Native.ClipCursor(ref want)) { fenced = true; fence = want; lastFence = want; anyFence = true; }
         }
@@ -5050,10 +4561,9 @@ class DashForm : Form
     {
         if (!anyFence && !pinAny) return;
         Native.RECT now; Native.GetClipCursor(out now);
-        if ((anyFence && Same(now, lastFence)) || (pinAny && Same(now, pinRect))) Native.ReleaseCursor(IntPtr.Zero);   // never leave the pointer held by a one-pixel lock
+        if ((anyFence && Same(now, lastFence)) || (pinAny && Same(now, pinRect))) Native.ReleaseCursor(IntPtr.Zero);
     }
 
-    // one of this app's own windows is in front
     static bool OursInFront()
     {
         uint pid; Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), out pid);
@@ -5092,7 +4602,6 @@ class DashForm : Form
     }
 
     static Dictionary<string, object> bindsCache; static DateTime bindsAt;
-    // your keybinds as the service on this PC reads them (the game's defaults and your own actionmaps.xml), per build. Held for 3 s.
     static Dictionary<string, object> BindsFromService()
     {
         if (bindsCache != null && (DateTime.UtcNow - bindsAt).TotalSeconds < 3) return bindsCache;
@@ -5110,7 +4619,6 @@ class DashForm : Form
         catch { bindsCache = null; }
         return bindsCache;
     }
-    // the keyboard key for an action in a build, as the page worked it out before: none when two of the dash's actions share the key
     static string KeyFor(Dictionary<string, object> all, string build, string action)
     {
         object b, a, k, c;
@@ -5137,9 +4645,6 @@ class DashForm : Form
                 game = Keys.GameInFront();
                 if (game == null && OursInFront() && Keys.lastGame != IntPtr.Zero && Native.IsWindow(Keys.lastGame))
                 {
-                    // The dash itself is in front - a text box still holding the keyboard, or a
-                    // click that brought the window forward. This window is the one in front, so Windows lets it
-                    // hand the front back to the game; then press.
                     Native.SetForegroundWindow(Keys.lastGame);
                     game = Keys.GameInFront();
                     if (game != null) { handedBack = true; Log("press: the dash was the window in front - gave it back to Star Citizen first"); }
@@ -5147,14 +4652,10 @@ class DashForm : Form
                 if (game == null) why = "Star Citizen is not the window in front" + (OursInFront() ? " - the dash is: click into the game once" : " (" + Keys.whyNot + ")");
                 else
                 {
-                    // THE KEYS COME FROM THE SERVICE ON THIS PC, NEVER FROM THE PAGE (28 Dec, a member's code review). The page says which
-                    // action; the app looks up what key that is in your keybinds. Before, the page sent the keys too, so a page that had
-                    // been tampered with could have had any keys pressed. What the page sends as "binds" is no longer read.
                     var all = BindsFromService();
                     if (all == null) why = "the service did not answer with your keybinds";
                     else
                     {
-                        // the build is a guess (Windows would not say which program it is): with keys for one build only, that's the one
                         if (Keys.guessed && !all.ContainsKey(game) && all.Count == 1) foreach (var b in all.Keys) game = b;
                         keys = KeyFor(all, game, action);
                         if (keys == null) why = "no keyboard key for it in " + game;
@@ -5169,7 +4670,7 @@ class DashForm : Form
         bool wait = handedBack;
         System.Threading.ThreadPool.QueueUserWorkItem(delegate
         {
-            if (wait) System.Threading.Thread.Sleep(80);          // let the game take the keyboard before the key goes in
+            if (wait) System.Threading.Thread.Sleep(80);
             int res = w == null ? Keys.Press(codes, hold) : Keys.BLOCKED;
             bool ok = w == null && res == Keys.PRESSED;
             if (w == null && res == Keys.TOO_QUICK) w = "too quick - one press at a time";
@@ -5182,8 +4683,6 @@ class DashForm : Form
         });
     }
 
-    // Settings > GAME FOLDER > BROWSE: the page cannot be typed into (the window
-    // never takes the keyboard from the game), so the app asks with a folder picker.
     void Browse(string msg)
     {
         string start = "", chosen = null;
@@ -5206,9 +4705,6 @@ class DashForm : Form
             core.PostWebMessageAsString("{\"type\":\"browsed\",\"path\":" + new JavaScriptSerializer().Serialize(chosen) + "}");
     }
 
-    // the allow-list is server\pressable.json, shared with the service and re-read
-    // on every press, so adding an action needs no rebuild. Unreadable: the
-    // built-in list in Keys.Allowed.
     bool MayPress(string action)
     {
         try
@@ -5223,11 +4719,37 @@ class DashForm : Form
         catch { return Keys.Allowed.Contains(action); }
     }
 
-    // A text box on the page has focus: take the keyboard (the window may be
-    // activated for now), and hand it back to the window you were in - the game -
-    // when you're done. The click that started it went to this window, so
-    // Windows lets it come to the front.
     IntPtr typingFrom = IntPtr.Zero;
+    int backTries, backAt, touchAt; bool everTouched;
+    public static bool KeysBack(bool oursInFront, bool fresh, bool pointerHere, bool buttonOrModifier, int tries)
+    {
+        return tries < 3 && (oursInFront || fresh && pointerHere && !buttonOrModifier);
+    }
+    public static bool StillHere(bool pointerOn, bool pointerHidden, bool touchedHere, bool clickedSince)
+    {
+        return pointerOn || touchedHere || pointerHidden && !clickedSince;
+    }
+    bool PointerHidden()
+    {
+        var ci = new Native.CURSORINFO(); ci.cbSize = Marshal.SizeOf(typeof(Native.CURSORINFO));
+        return Native.GetCursorInfo(ref ci) && (ci.flags & 1) == 0;
+    }
+    void KeysSlipped(bool fresh)
+    {
+        if (unchecked(Environment.TickCount - backAt) > 4000) backTries = 0;
+        bool front = Native.GetForegroundWindow() == Handle;
+        string who = front ? "this window is still in front" : OursInFront() ? "another of the app's windows is in front" : Keys.GameInFront() != null ? "Star Citizen came to the front" : "another program came to the front";
+        bool on = MouseOver(), hid = PointerHidden(), touch = everTouched && unchecked(Environment.TickCount - touchAt) < 8000, click = InputStrip.ClickedSince();
+        who += on ? ", pointer here" : touch ? ", touch" : hid ? ", pointer hidden" : ", pointer elsewhere";
+        if (KeysBack(front, fresh, StillHere(on, hid, touch, click), Control.MouseButtons != MouseButtons.None || Control.ModifierKeys != Keys_None, backTries))
+        {
+            backTries++; backAt = Environment.TickCount;
+            Log("typing: the text box lost the keyboard (" + who + ") - taken back, try " + backTries);
+            TakeKeys(true);
+        }
+        else { Log("typing: the text box lost the keyboard (" + who + ")"); TakeKeys(false); }
+    }
+    const System.Windows.Forms.Keys Keys_None = System.Windows.Forms.Keys.None;
     void TakeKeys(bool on)
     {
         long ex = (long)Native.GetWindowLongPtr(Handle, -20);
@@ -5235,6 +4757,7 @@ class DashForm : Form
         {
             IntPtr fg = Native.GetForegroundWindow();
             if (fg != Handle) typingFrom = fg;
+            InputStrip.ClickedSince();
             Native.SetWindowLongPtr(Handle, -20, new IntPtr(ex & ~(long)WS_EX_NOACTIVATE));
             Native.SetForegroundWindow(Handle);
             try { ctl.MoveFocus(CoreWebView2MoveFocusReason.Programmatic); } catch { }
@@ -5257,12 +4780,11 @@ class DashForm : Form
         locked = on; Fence();
     }
 
-    // ------------------------------------------------------------ start up
     async Task Start()
     {
         ApplyCapture();
         Log("start on " + Target().DeviceName + " " + Target().Bounds);
-        if (!Solo) await Task.Run(() => PickPort());                 // before the web engine: it's told where the service is
+        if (!Solo) await Task.Run(() => PickPort());
         try { await MakeView(); }
         catch (Exception e)
         {
@@ -5274,7 +4796,6 @@ class DashForm : Form
         core.NavigateToString(Waiting("STARTING"));
         if (!Solo) await Task.Run(() => StartService());
         Go();
-        // the tabs that were in their own windows when the app last closed come back out
         if (!Solo)
         {
             startPops = true;
@@ -5284,9 +4805,6 @@ class DashForm : Form
         }
     }
 
-    // CLOSED AND OPENED AGAIN QUICKLY. Closed from the X at 20:57:36 and opened at 20:57:39: the old web engine was still shutting down and
-    // holding its folder, so the new one couldn't open the page's storage and started an empty one. Chromium keeps
-    // <folder>\EBWebView\lockfile open while it runs: wait (up to 20 s) until it can be opened, then start.
     void EngineLetGo(string userData)
     {
         string lf = Path.Combine(userData, "EBWebView", "lockfile");
@@ -5302,18 +4820,15 @@ class DashForm : Form
             Thread.Sleep(250);
         }
         if (waited) Log("the last web engine was still closing: waited " + (sw.ElapsedMilliseconds / 1000.0).ToString("0.0") + " s for it" + (sw.ElapsedMilliseconds >= 20000 ? " - gave up, starting anyway" : ""));
-        if (waited) Thread.Sleep(500);                     // and a moment more for it to be fully gone
+        if (waited) Thread.Sleep(500);
     }
 
-    // the web engine, this window's view of it and the page's hooks: at the start, and again
-    // after the engine itself has closed (see Rebuild)
     async Task MakeView()
     {
         {
             if (env == null)
             {
                 string userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SpoonerSystems", cfg.port == 7820 ? "app" : "app-" + cfg.port);
-                // the service had to move: the page keeps its own address (what it remembers is kept by address), its traffic goes to the new port
                 mapped = livePort == cfg.port ? 0 : livePort; mapBad = false;
                 var opts = new CoreWebView2EnvironmentOptions("--disable-features=msSmartScreenProtection,msEdgeTranslate --autoplay-policy=no-user-gesture-required" +
                     (mapped == 0 ? "" : " --host-resolver-rules=\"MAP 127.0.0.1:" + cfg.port + " 127.0.0.1:" + mapped + "\""));
@@ -5330,15 +4845,12 @@ class DashForm : Form
                     int hr = Native.DCompositionCreateDevice2(IntPtr.Zero, ref iid, out dev);
                     if (hr < 0) Marshal.ThrowExceptionForHR(hr);
                     dcomp = (IDCompositionDevice)dev;
-                    dtarget = dcomp.CreateTargetForHwnd(Handle, true);   // once per window
+                    dtarget = dcomp.CreateTargetForHwnd(Handle, true);
                 }
-                dvisual = dcomp.CreateVisual();                          // a new one for each engine
+                dvisual = dcomp.CreateVisual();
                 dtarget.SetRoot(dvisual);
                 comp.RootVisualTarget = dvisual;
                 dcomp.Commit();
-                // Only while the mouse is over the dash. Setting it anyway left the dash's
-                // hand cursor stuck over the game: Star Citizen hides its
-                // cursor in a way that never redraws it.
                 comp.CursorChanged += delegate
                 {
                     Native.POINT c;
@@ -5349,7 +4861,6 @@ class DashForm : Form
             }
             catch (Exception e)
             {
-                // still works, but a click may then take focus from the game
                 Log("composition hosting failed, using a plain web view: " + e.Message);
                 comp = null;
             }
@@ -5364,7 +4875,7 @@ class DashForm : Form
         st.AreDefaultContextMenusEnabled = false;
         st.AreDevToolsEnabled = cfg.devTools;
         st.IsZoomControlEnabled = false;
-        st.IsPinchZoomEnabled = false;            // pinch belongs to the ship viewer
+        st.IsPinchZoomEnabled = false;
         st.IsSwipeNavigationEnabled = false;
         st.IsStatusBarEnabled = false;
         st.AreBrowserAcceleratorKeysEnabled = false;
@@ -5372,20 +4883,16 @@ class DashForm : Form
         st.IsPasswordAutosaveEnabled = false;
         core.ProcessFailed += delegate (object s, CoreWebView2ProcessFailedEventArgs e)
         {
-            // which part of the web engine, why, and its exit code: what a crash report needs
             string why = "";
             try { why = " (" + e.Reason + ", exit code " + e.ExitCode + (string.IsNullOrEmpty(e.ProcessDescription) ? "" : ", " + e.ProcessDescription) + ")"; } catch { }
-            if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive && Busy(why)) return;   // busy, not dead: wait
-            // the engine itself closed (report #37, 8 Dec): this view is dead and a reload can't work. The
-            // main window starts a new engine; pop-outs share the engine, so they leave it to the main window.
+            if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive && Busy(why)) return;
             bool whole = e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited;
-            // closed cleanly (exit code 0): the PC going to sleep or shutting down, not a crash (#43, see EngineDead)
             bool clean = false;
             try { clean = whole && e.ExitCode == 0; } catch { }
             Log("web engine process failed: " + e.ProcessFailedKind + why + (!whole ? " - reloading" : Solo ? " - the main window starts a new one"
                 : clean ? " - it closed cleanly (the PC going to sleep?): a new one in " + CLEAN_WAIT / 1000 + " s, or when the PC wakes" : " - starting a new one"));
             if (whole && Solo) return;
-            if (!clean) Program.Crash("the web engine failed: " + e.ProcessFailedKind + why, null);   // so it can be sent as a report
+            if (!clean) Program.Crash("the web engine failed: " + e.ProcessFailedKind + why, null);
             BeginInvoke((Action)delegate
             {
                 if (whole) { EngineDead(clean); return; }
@@ -5397,7 +4904,6 @@ class DashForm : Form
         {
             string msg = "";
             try { msg = e.TryGetWebMessageAsString() ?? ""; } catch { }
-            // first, and by its prefix: the state is page data, which must never be read as an order below
             if (msg.StartsWith("mirror:", StringComparison.Ordinal)) { if (!Solo) Mirror(msg.Substring(7)); return; }
             if (msg.Contains("\"type\":\"lock\""))
             {
@@ -5412,7 +4918,6 @@ class DashForm : Form
             else if (msg == "{\"type\":\"glass\"}") BeginInvoke((Action)delegate { pageGlass = true; glassTold = -1; KeepAlpha(true); });
             else if (msg.Contains("\"type\":\"popsee\"") && !Solo)
             {
-                // Settings in the main window, for one of its pop-outs (the only way back from click-through but the tray)
                 string m10 = msg;
                 BeginInvoke((Action)delegate { DashForm f; string id = GameOverlay.Field(m10, "id"); if (pops.TryGetValue(id, out f) && !f.IsDisposed) f.SeeMsg(m10); });
             }
@@ -5426,7 +4931,7 @@ class DashForm : Form
                     if (sz == "s" || sz == "m" || sz == "l") cfg.overlaySize = sz;
                     SaveSettings();
                     if (overlay != null) { overlay.On = cfg.overlay; overlay.Rescale(SizeOf(cfg.overlaySize)); }
-                    if (guideLabel != null) { guideLabel.On = guideLabel.Pin.On = cfg.overlay; guideLabel.BannerScale = guideLabel.Pin.Scale1 = SizeOf(cfg.overlaySize); }
+                    if (guideLabel != null) { guideLabel.On = cfg.overlay; guideLabel.BannerScale = SizeOf(cfg.overlaySize); }
                     Log("game overlay " + (cfg.overlay ? "on" : "off") + ", size " + cfg.overlaySize + " (chosen in the app)");
                     TellHost();
                 });
@@ -5439,12 +4944,11 @@ class DashForm : Form
             else if (msg.Contains("\"type\":\"inputs-live\"")) { if (!Solo) BeginInvoke((Action)delegate { if (inputs != null) inputs.Live(); }); }
             else if (msg.Contains("\"type\":\"inputs-test\"")) { if (!Solo) BeginInvoke((Action)delegate { if (inputs != null) inputs.Test(); }); }
             else if (msg.Contains("\"type\":\"inputs-cal\"")) { if (!Solo) BeginInvoke((Action)delegate { if (inputs != null) inputs.Calibrate(); }); }
-            // MINING > AUTO-READ (13 Dec): on / off; whether you're scanning (from the telemetry); what a number is (the page knows the ores)
             else if (msg.Contains("\"type\":\"scan-set\""))
             {
                 string m9 = msg;
                 if (!Solo) BeginInvoke((Action)delegate { ScanSet(GameOverlay.Field(m9, "on") == "True"); });
-                else if (owner != null && !owner.IsDisposed) owner.BeginInvoke((Action)delegate { owner.ScanSet(GameOverlay.Field(m9, "on") == "True"); });   // (14 Dec) switched in a MINING window: the main window has the scanner
+                else if (owner != null && !owner.IsDisposed) owner.BeginInvoke((Action)delegate { owner.ScanSet(GameOverlay.Field(m9, "on") == "True"); });
             }
             else if (msg.Contains("\"type\":\"spot-set\"")) { bool son = msg.Contains("\"on\":true"); if (!Solo) BeginInvoke((Action)delegate { SpotSet(son); }); }
             else if (msg.Contains("\"type\":\"spot-want\"")) { if (!Solo && spotter != null) spotter.Wanted = msg.Contains("\"on\":true"); }
@@ -5461,7 +4965,6 @@ class DashForm : Form
                     if (ph != scanner.PinHue && cfg.scan && scanWhyLines < 300) { scanWhyLines++; Log("mining scanner: pin colour " + (ph < 0 ? "orange only" : pc + " (hue " + ph + ") or orange")); }
                     scanner.PinHue = ph;
                     int kn = scanner.KnownCount; scanner.SetKnown(GameOverlay.Field(msg, "known")); if (kn != scanner.KnownCount && cfg.scan) Log("mining scanner: checking against " + scanner.KnownCount + " known rock numbers");
-                    // while it's on, the page's reason changing without a start or stop (the seat or game mode) is worth a line too
                     if (cfg.scan && want == scanner.Wanted && why != "" && scanWhyLines < 300) { scanWhyLines++; Log("mining scanner: " + (want ? "asked to look" : "not asked to look") + " - " + why); }
                     scanner.Wanted = want;
                     bool wr = msg.Contains("\"refinery\":true");
@@ -5473,7 +4976,7 @@ class DashForm : Form
             {
                 string m12 = msg;
                 if (!Solo) BeginInvoke((Action)delegate { ScanLesson(m12); });
-                else if (owner != null && !owner.IsDisposed) owner.BeginInvoke((Action)delegate { owner.ScanLesson(m12); });   // answered in a MINING window: the main window has the scanner
+                else if (owner != null && !owner.IsDisposed) owner.BeginInvoke((Action)delegate { owner.ScanLesson(m12); });
             }
             else if (msg.Contains("\"type\":\"scan-label\""))
             {
@@ -5481,12 +4984,11 @@ class DashForm : Form
                 if (!Solo) BeginInvoke((Action)delegate
                 {
                     if (scanLabel == null) return;
-                    if (GameOverlay.Field(m9, "rs") == "0") { if (RockUp) scanLabel.Say(0, GameOverlay.Field(m9, "title"), GameOverlay.Field(m9, "sub"), GameOverlay.Field(m9, "tier"), GameOverlay.Field(m9, "head")); }   // a rock: can you break it (BREAK, 15 Dec)
+                    if (GameOverlay.Field(m9, "rs") == "0") { if (RockUp) scanLabel.Say(0, GameOverlay.Field(m9, "title"), GameOverlay.Field(m9, "sub"), GameOverlay.Field(m9, "tier"), GameOverlay.Field(m9, "head")); }
                     else if (!RockUp && GameOverlay.Field(m9, "rs") == scanSent.ToString())
                         scanLabel.Say(scanSent, GameOverlay.Field(m9, "title"), GameOverlay.Field(m9, "sub"), GameOverlay.Field(m9, "tier"));
                 });
             }
-            // MINING > REPORT A SCANNER PROBLEM (20 Dec): a picture of the game for the report, back to the page that asked
             else if (msg.Contains("\"type\":\"shot\""))
             {
                 bool tapped = Native.RealTap(); if (!tapped) Log("report picture: asked for with no tap on the app - not taken");
@@ -5502,13 +5004,12 @@ class DashForm : Form
                 });
             }
             else if (msg.Contains("\"type\":\"scan-ov\"")) { string m10 = msg; if (!Solo) BeginInvoke((Action)delegate { if (scanLabel != null) scanLabel.Set(m10); }); }
-            else if (msg.Contains("\"type\":\"scan-ov-test\"")) { if (!Solo) BeginInvoke((Action)delegate { if (scanLabel != null) { scanSent = 0; scanLabel.Test(); Log("mining scan alert: test"); } }); }   // scanSent: a real read after it is labelled again
+            else if (msg.Contains("\"type\":\"scan-ov-test\"")) { if (!Solo) BeginInvoke((Action)delegate { if (scanLabel != null) { scanSent = 0; scanLabel.Test(); Log("mining scan alert: test"); } }); }
             else if (msg.Contains("\"type\":\"overlay-test\"")) { if (!Solo) BeginInvoke((Action)delegate { if (overlay != null) overlay.Test(); }); }
             else if (msg.Contains("\"type\":\"overlay-done\"")) { string m4 = msg; if (!Solo) BeginInvoke((Action)delegate { if (overlay != null) overlay.Done(GameOverlay.Field(m4, "id")); }); }
             else if (msg.Contains("\"type\":\"guide\"")) { string m4 = msg; if (!Solo) BeginInvoke((Action)delegate { if (guideLabel == null) return; guideLabel.Say(m4); if (!guideSaid) { guideSaid = true; Log("marker guide: on the overlay"); } try { if (core != null) core.PostWebMessageAsString("{\"type\":\"guide-ok\"}"); } catch { } }); }
             else if (msg.Contains("\"type\":\"overlay\"")) { string m4 = msg; if (!Solo) BeginInvoke((Action)delegate { if (overlay != null) overlay.ShowNote(m4); }); }
             else if (msg.Contains("\"type\":\"openurl\"")) { string u = UrlFrom(msg); if (u != null) BeginInvoke((Action)delegate { OpenInBrowser(u); }); }
-            // COPY (1 Dec): the page can't take focus, so the browser's own clipboard won't work - the app does it
             else if (msg.Contains("\"type\":\"copy\"")) { string t = Native.RealTap() ? CopyText(msg) : null; if (t != null) BeginInvoke((Action)delegate { try { Clipboard.SetText(t); } catch { } }); }
             else if (msg.Contains("\"type\":\"byedone\"")) { if (Solo) { if (owner != null && !owner.IsDisposed) owner.BeginInvoke((Action)owner.ByeDone); } else BeginInvoke((Action)ByeDone); }
             else if (msg.Contains("\"type\":\"quit\"")) { if (Solo) BeginInvoke((Action)CloseSolo); else { Log("closed from the X"); BeginInvoke((Action)Quit); } }
@@ -5516,12 +5017,10 @@ class DashForm : Form
             else if (msg.Contains("\"type\":\"away\"")) { string ma = msg; if (!Solo) BeginInvoke((Action)delegate { AwayMsg(ma); }); }
             else if (msg.Contains("\"type\":\"popout\"") && !Solo) { string m3 = msg; BeginInvoke((Action)delegate { PopOn(TabFrom(m3), GameOverlay.Field(m3, "on")); }); }
             else if (!Solo && DashMsg(msg)) { }
-            // an org window asked for from a solo window (the ORG tab popped out, SOCIAL's cards): the main window opens it
             else if (msg.Contains("\"type\":\"popout\"") && Solo) { string m3 = msg; if (owner != null && !owner.IsDisposed) owner.BeginInvoke((Action)delegate { string t = TabFrom(m3); if (IsOrgWin(t) || IsPanelWin(t) || IsGroupWin(t)) owner.PopOut(t); }); }
-            else if (msg.Contains("\"type\":\"keys\"")) { bool on = msg.Contains("\"on\":true"); BeginInvoke((Action)delegate { TakeKeys(on); }); }
+            else if (msg.Contains("\"type\":\"keys\"")) { bool on = msg.Contains("\"on\":true"), slip = !on && msg.Contains("\"still\":true"), fresh = msg.Contains("\"fresh\":true"); BeginInvoke((Action)delegate { if (slip) KeysSlipped(fresh); else TakeKeys(on); }); }
             else if (msg.Contains("\"type\":\"drag\"")) BeginInvoke((Action)BeginMove);
-            // the top bar's minimise button (29 Dec): a window goes to the taskbar; the touch strip has no taskbar button, so it hides and the tray icon brings it back
-            else if (msg.Contains("\"type\":\"minimise\"") && !Solo) BeginInvoke((Action)delegate { Log("minimised from the top bar"); if (Windowed) WindowState = FormWindowState.Minimized; else Hide(); });
+            else if (msg.Contains("\"type\":\"minimise\"") && !Solo) BeginInvoke((Action)delegate { Log("minimised from the top bar"); if (Windowed) WindowState = FormWindowState.Minimized; else Tuck(true); });
             else if (msg.Contains("\"type\":\"group-ready\"")) BeginInvoke((Action)TellGroup);
             else if (msg.Contains("\"type\":\"group\"")) { string m6 = msg; BeginInvoke((Action)delegate { GroupMsg(m6); }); }
             else if (msg.Contains("\"type\":\"panelsize\"")) { string m5 = msg; BeginInvoke((Action)delegate { PanelSize(m5); }); }
@@ -5534,22 +5033,15 @@ class DashForm : Form
             else if (msg.Contains("\"type\":\"press\"")) OnPress(msg);
             else if (msg.Contains("\"type\":\"browse\"")) { string m2 = msg; BeginInvoke((Action)delegate { Browse(m2); }); }
         };
-        // links never open a browser window
         core.NewWindowRequested += delegate (object s, CoreWebView2NewWindowRequestedEventArgs e) { e.Handled = true; };
-        // a page load that failed (the page reloaded itself while the service was
-        // restarting, 28 Nov) would leave an error page on the Edge: try again
-        // A pop-out loaded twice: its STARTING screen was cut short by the real page at once,
-        // reported as a failure (ConnectionAborted), and the retry loaded the page again 2 s later
         core.NavigationStarting += delegate (object s, CoreWebView2NavigationStartingEventArgs e) { lastNav = e.NavigationId; if ((e.Uri ?? "").StartsWith("data:")) waitNavs.Add(e.NavigationId); };
         core.NavigationCompleted += delegate (object s, CoreWebView2NavigationCompletedEventArgs e)
         {
             if (e.IsSuccess) { TellHost(); if (!Solo) { TellPopped(); CheckMapped(); } return; }
-            if (waitNavs.Remove(e.NavigationId) || e.NavigationId != lastNav) return;   // a STARTING / waiting screen, or replaced by a newer load: not a failure
+            if (waitNavs.Remove(e.NavigationId) || e.NavigationId != lastNav) return;
             Log("page did not load (" + e.WebErrorStatus + ") - trying again in 2 s");
             StopRetry();
             var t = retry = new System.Windows.Forms.Timer { Interval = 2000 };
-            // a pop-out put back on the bar inside those 2 s has no web view left to load into
-            // (crash report #20, 1 Dec): skip the retry then, never throw
             t.Tick += delegate
             {
                 t.Stop(); t.Dispose(); if (retry == t) retry = null;
@@ -5561,27 +5053,22 @@ class DashForm : Form
         };
     }
 
-    // A NEW WEB ENGINE (report #37, 8 Dec): the engine's own process closed (exit code 259), the
-    // reload after it threw on the dead view, and the dash stayed blank until the app was started
-    // again. Now the main window lets the dead view go and starts a new engine in the same window.
-    // Pop-outs run on the same engine, so they close and open again on the new one, where they were.
     bool rebuilding;
     async void Rebuild()
     {
         if (rebuilding || Solo || IsDisposed || Disposing) return;
         rebuilding = true;
-        engineDead = true;                                           // until the new one is up
+        engineDead = true;
         Log("web engine: starting a new one" + (reviveTries > 0 ? " (try " + (reviveTries + 1) + ")" : ""));
         StopRetry();
         var reopen = new List<string>();
         foreach (var kv in new List<KeyValuePair<string, DashForm>>(pops))
             if (!kv.Value.IsDisposed) { reopen.Add(kv.Key); try { kv.Value.Close(); } catch { } }
         var old = ctl;
-        comp = null; ctl = null; core = null; env = null;           // nothing sends to the dead view meanwhile
+        comp = null; ctl = null; core = null; env = null;
         try { if (old != null) old.Close(); } catch { }
         if (freshComp)
         {
-            // the composition device made before a sleep may not survive it: let it go, MakeView makes a new one
             freshComp = false;
             try { if (dtarget != null) Marshal.ReleaseComObject(dtarget); } catch { }
             try { if (dcomp != null) Marshal.ReleaseComObject(dcomp); } catch { }
@@ -5614,26 +5101,13 @@ class DashForm : Form
         finally { rebuilding = false; }
     }
 
-    // SLEEP (report #43, the dev copy, 11 and 12 Dec; most likely #41 too): going to sleep, the PC
-    // closed the web engine cleanly (exit code 0) seconds before it slept. A new engine was started at
-    // once, as Windows went to sleep, and when the PC woke the app was gone with nothing in its log - it
-    // died outside .NET, most likely on the composition device from before the sleep. So a dead engine
-    // now waits: a few seconds after a crash, longer after a clean close (sleep may be on its way), never
-    // while the PC sleeps, and 5 s after it wakes, with a fresh composition device. A new engine that
-    // fails to start is tried again every 10 s, 6 times in all.
     const int CRASH_WAIT = 2000, CLEAN_WAIT = 15000, WAKE_WAIT = 5000, REVIVE_GAP = 10000, REVIVE_MAX = 6;
 
-    // A page that stops answering is usually busy, not dead ("exit code 259" = still running), and
-    // WebView2 raises RenderProcessUnresponsive again every few seconds until it answers. Up to 0.1.68
-    // the first one reloaded the page, which started all its work again and made runs of freezes
-    // (reports #71 and #73, 18-19 Dec: three each, 20-45 s apart). So wait: reload, and report a crash,
-    // only if it is still not answering after BUSY_GIVE_UP seconds. Events more than BUSY_GAP apart
-    // are separate runs.
     const int BUSY_GIVE_UP = 60, BUSY_GAP = 40;
     DateTime busySince = DateTime.MinValue, busyLast = DateTime.MinValue;
     bool busyProbe = false;
 
-    bool Busy(string why)   // true: keep waiting; false: given up, reload
+    bool Busy(string why)
     {
         DateTime now = DateTime.Now;
         if (busySince == DateTime.MinValue || (now - busyLast).TotalSeconds > BUSY_GAP) busySince = now;
@@ -5643,7 +5117,6 @@ class DashForm : Form
         Log("page not answering" + (s > 0 ? " (" + s + " s so far)" : "") + why + " - waiting up to " + BUSY_GIVE_UP + " s before reloading");
         if (!busyProbe && core != null)
         {
-            // a script runs only once the page answers again: log when that is (a run still reloads at BUSY_GIVE_UP)
             busyProbe = true;
             DateTime from = busySince;
             try
@@ -5683,12 +5156,12 @@ class DashForm : Form
     }
     void Power(long what)
     {
-        if (what == 4)                                                 // PBT_APMSUSPEND
+        if (what == 4)
         {
             asleep = true; ReviveIn(0);
             Log("the PC is going to sleep" + (engineDead ? " - the web engine starts again when it wakes" : ""));
         }
-        else if (what == 7 || what == 0x12)                            // PBT_APMRESUMESUSPEND / PBT_APMRESUMEAUTOMATIC (both come)
+        else if (what == 7 || what == 0x12)
         {
             bool was = asleep;
             asleep = false; freshComp = true;
@@ -5697,21 +5170,15 @@ class DashForm : Form
         }
     }
 
-    // ------------------------------------------------------------ the service: starting it, and keeping it going
-    // 23 Dec, from two reports. (1) "THE DASHBOARD SERVICE IS NOT RUNNING - SEE data\app.log", for ever: it was tried
-    // once, and the reason went nowhere. (2) A 404 page: an old copy's service, left running after its folder was deleted,
-    // answered for the new one. So now: the service ends with the app, however the app ends (a job object); an old one left
-    // over is closed; a port another program holds is stepped around; one that stops is started again; and the reason is
-    // on the screen.
-    static int livePort = 7820;                // where the service really is; cfg.port unless another program holds that
-    static int mapped;                         // the web engine was told to send cfg.port's traffic here (0 = no)
-    static bool mapBad;                        // ...and didn't: use the real address
+    static int livePort = 7820;
+    static int mapped;
+    static bool mapBad;
     static readonly int[] SPARE = { 7850, 7860, 7870, 7880, 17820, 27820 };
     readonly object svcLock = new object();
-    readonly List<string> svcSaid = new List<string>();   // the last lines the service printed as errors
-    string svcWhy = "";                        // why it isn't running: a line for the screen, the log and a crash report
-    string svcDo = "";                         // and what to do about it
-    bool shared;                               // another copy of the app is open, and this one uses its service
+    readonly List<string> svcSaid = new List<string>();
+    string svcWhy = "";
+    string svcDo = "";
+    bool shared;
     int svcFails;
     DateTime svcStart = DateTime.MinValue, svcNext = DateTime.MinValue;
     System.Threading.Timer minder;
@@ -5719,7 +5186,6 @@ class DashForm : Form
     IntPtr job = IntPtr.Zero;
 
     static string Svc { get { return "http://127.0.0.1:" + livePort + "/"; } }
-    // the page keeps its own address when the service has had to move: its layout and sign-ins are kept by address
     string PageUrl { get { return "http://127.0.0.1:" + (mapped == livePort && !mapBad ? cfg.port : livePort) + "/"; } }
 
     static int Ask(int port, string path, out string body)
@@ -5749,7 +5215,7 @@ class DashForm : Form
     }
 
     [DllImport("iphlpapi.dll")] static extern uint GetExtendedTcpTable(IntPtr t, ref int size, bool order, int family, int cls, uint z);
-    static int OwnerOf(int port)                // the process listening on a port; 0 = none, or can't tell
+    static int OwnerOf(int port)
     {
         int size = 0;
         GetExtendedTcpTable(IntPtr.Zero, ref size, false, 2, 3, 0);
@@ -5772,7 +5238,6 @@ class DashForm : Form
     static string PathOf(Process p) { try { return p.MainModule.FileName; } catch { return null; } }
     static bool Same(string a, string b) { return a != null && b != null && string.Equals(a.TrimEnd('\\'), b.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); }
 
-    // is that copy's own app open? (one whose folder can't be read counts as open: never close a service somebody is using)
     static bool AppOpen(string itsRoot)
     {
         int me = Process.GetCurrentProcess().Id;
@@ -5786,9 +5251,6 @@ class DashForm : Form
         return false;
     }
 
-    // an old service of ours, left on this port with nobody using it: closed. By where its Python is, so a stuck one that no
-    // longer answers is found too (seen in a report: it held 7820 and 7821 from the day before, Windows let the new service
-    // share the port, and the old one got the questions)
     void Evict(int port)
     {
         for (int k = 0; k < 4; k++)
@@ -5802,7 +5264,7 @@ class DashForm : Form
                 string its = null, f = PathOf(p), tail = @"\runtime\python\python.exe", body;
                 if (f != null && f.EndsWith(tail, StringComparison.OrdinalIgnoreCase) &&
                     (File.Exists(f.Substring(0, f.Length - tail.Length) + @"\server\telemetry_schema.bin") || Ask(port, "api/config", out body) == 200 || !Directory.Exists(f.Substring(0, f.Length - tail.Length) + @"\app"))) its = f.Substring(0, f.Length - tail.Length);
-                else if (Ask(port, "api/who", out body) == 200)                       // 0.1.82 and newer say who they are
+                else if (Ask(port, "api/who", out body) == 200)
                     try
                     {
                         var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(body);
@@ -5810,7 +5272,7 @@ class DashForm : Form
                         if (d.TryGetValue("app", out a) && (a as string) == "spooner" && d.TryGetValue("root", out r) && d.TryGetValue("pid", out i) && i is int && (int)i == own) its = r as string;
                     }
                     catch { }
-                if (its == null || (!Same(its, root) && AppOpen(its))) return;        // not ours to close, or somebody is using it
+                if (its == null || (!Same(its, root) && AppOpen(its))) return;
                 Log("an old service was still running on port " + port + " (" + (Same(its, root) ? "this folder's" : its) + ", process " + own + ") - closing it");
                 try { p.Kill(); p.WaitForExit(4000); } catch (Exception e) { Log("could not close it: " + e.Message); return; }
                 Thread.Sleep(200);
@@ -5821,24 +5283,23 @@ class DashForm : Form
     enum At { Nothing, Shared, Taken }
     At Look(int port)
     {
-        Evict(port); Evict(port + 1);                                                // + 1: USE ON ANOTHER DEVICE
+        Evict(port); Evict(port + 1);
         for (int i = 0; i < 10; i++) { if (Free(port)) return At.Nothing; if (OwnerOf(port) != 0) break; Thread.Sleep(150); }
         string body;
         return Ask(port, "api/config", out body) == 200 && body.TrimStart().StartsWith("{") && Ask(port, "", out body) == 200 && body.IndexOf("Spooner", StringComparison.OrdinalIgnoreCase) >= 0 ? At.Shared : At.Taken;
     }
 
-    // which port: ours, or the first spare one when another program holds it
     void PickPort()
     {
         var order = new List<int>();
-        if (mapped != 0) { order.Add(mapped); if (livePort != mapped) order.Add(livePort); }     // the engine already sends the page there
+        if (mapped != 0) { order.Add(mapped); if (livePort != mapped) order.Add(livePort); }
         else order.Add(cfg.port);
         foreach (int s in SPARE) if (!order.Contains(s) && s != cfg.port) order.Add(s);
         foreach (int port in order)
         {
             var at = Look(port);
             if (at == At.Taken) { Log("port " + port + " is held by another program (" + Holder(port) + ")"); continue; }
-            if (at == At.Nothing && port != cfg.port && !Free(port + 1)) continue;               // + 1 is for USE ON ANOTHER DEVICE
+            if (at == At.Nothing && port != cfg.port && !Free(port + 1)) continue;
             if (port != livePort || port != cfg.port) Log("using port " + port + (port == cfg.port ? "" : " instead of " + cfg.port));
             livePort = port; shared = at == At.Shared;
             if (shared) Log("another copy of the app is open: using its service");
@@ -5854,8 +5315,6 @@ class DashForm : Form
         try { using (var p = Process.GetProcessById(o)) return p.ProcessName; } catch { return "process " + o; }
     }
 
-    // the service goes when the app goes, even if the app crashes or is ended in Task Manager. What the service itself
-    // starts (the updater, Explorer) is left out of it: it has to outlive the app
     [StructLayout(LayoutKind.Sequential)] struct JOBLIMITS { public long a, b; public uint flags; public UIntPtr c, d; public uint e; public UIntPtr f; public uint g, h; public ulong i1, i2, i3, i4, i5, i6; public UIntPtr j1, j2, j3, j4; }
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern IntPtr CreateJobObject(IntPtr a, string n);
     [DllImport("kernel32.dll")] static extern bool SetInformationJobObject(IntPtr j, int cls, ref JOBLIMITS l, int size);
@@ -5867,7 +5326,7 @@ class DashForm : Form
             if (job == IntPtr.Zero)
             {
                 job = CreateJobObject(IntPtr.Zero, null);
-                var l = new JOBLIMITS { flags = 0x2000 | 0x1000 };             // KILL_ON_JOB_CLOSE, SILENT_BREAKAWAY_OK
+                var l = new JOBLIMITS { flags = 0x2000 | 0x1000 };
                 if (!SetInformationJobObject(job, 9, ref l, Marshal.SizeOf(typeof(JOBLIMITS)))) { Log("the service can't be tied to the app"); return; }
             }
             if (!AssignProcessToJobObject(job, p.Handle)) Log("the service isn't tied to the app (error " + Marshal.GetLastWin32Error() + ")");
@@ -5890,7 +5349,6 @@ class DashForm : Form
     }
     const string AGAIN = "Unzip a fresh download into a short folder like C:\\Spooner Systems and open it from there. If your antivirus removed the file, restore it and allow the app.";
 
-    // files the app can't do without; true = something is missing (and said)
     bool Missing()
     {
         string f = !File.Exists(Path.Combine(root, "app", "index.html")) ? "app\\index.html" : !File.Exists(Script()) ? "server\\dash_server.pyc" : null;
@@ -5899,7 +5357,6 @@ class DashForm : Form
         return true;
     }
 
-    // once: true = started (not yet answering)
     bool Launch()
     {
         string py = FindPython();
@@ -5938,7 +5395,6 @@ class DashForm : Form
         }
     }
 
-    // it ended by itself: say why, and when to try again
     void Ended()
     {
         int code = 0;
@@ -5956,7 +5412,7 @@ class DashForm : Form
         }
         try { server.Dispose(); } catch { }
         server = null;
-        if ((DateTime.UtcNow - svcStart).TotalSeconds > 60) svcFails = 0;     // it had been fine: start counting afresh
+        if ((DateTime.UtcNow - svcStart).TotalSeconds > 60) svcFails = 0;
     }
 
     void StartService()
@@ -5979,7 +5435,6 @@ class DashForm : Form
         svcNext = DateTime.UtcNow.AddSeconds(svcFails <= 2 ? 2 : svcFails <= 5 ? 6 : 20);
     }
 
-    // every second: has it stopped? Then start it again, slower each time
     void Mind()
     {
         if (gone || quitting || Interlocked.Exchange(ref minding, 1) == 1) return;
@@ -6015,13 +5470,10 @@ class DashForm : Form
     string shown = "";
     void Go()
     {
-        if (core == null) return;                                  // between engines (see Rebuild)
+        if (core == null) return;
         if (ServiceUp())
         {
             shown = "";
-            // (27 Dec) SOUND OUTPUT in VOICE ALERTS (js/audioout.js): the page lists the sound devices to play its voice on. The
-            // web engine only gives their NAMES to a page allowed the microphone - one switch for both. Nothing is opened by this,
-            // and the page never asks for a microphone (no getUserMedia anywhere in it). Our own page only: this origin.
             try { core.Profile.SetPermissionStateAsync(CoreWebView2PermissionKind.Microphone, PageUrl.TrimEnd('/'), CoreWebView2PermissionState.Allow); }
             catch (Exception ex) { Log("sound device names: not allowed (" + ex.Message + ")"); }
             core.Navigate(PageUrl + (IsGroupWin(solo) ? "group.html?host=window" : Solo ? "?solo=" + SoloQuery(solo) + "&host=window" : Windowed ? "?host=window" : ""));
@@ -6029,13 +5481,11 @@ class DashForm : Form
         }
         string say = Solo ? Waiting("WAITING FOR THE DASHBOARD") : svcWhy.Length > 0 ? Trouble() : Waiting("STARTING THE DASHBOARD");
         if (say != shown) { shown = say; core.NavigateToString(say); }
-        // keep looking: the page comes back by itself once the service is up again
         var t = new System.Windows.Forms.Timer { Interval = 2000 };
         t.Tick += delegate { t.Stop(); t.Dispose(); if (!IsDisposed && !Disposing) Go(); };
         t.Start();
     }
 
-    // the page's own address was sent to another port: make sure it's really our page that came
     async void CheckMapped()
     {
         if (Solo || mapped == 0 || mapped != livePort || mapBad || core == null) return;
@@ -6065,7 +5515,6 @@ class DashForm : Form
                "display:grid;place-items:center;height:100vh'>SPOONER // SYSTEMS &nbsp; <span style='color:#86a2b3'>" + what + "</span></body></html>";
     }
 
-    // Save a crash report when the service, which normally makes it, isn't there: the same files, zipped onto the desktop
     void SaveReport()
     {
         try
@@ -6122,8 +5571,6 @@ class DashForm : Form
         {
             try
             {
-                // python.exe, not pythonw.exe: started with no window anyway, and it is the one
-                // Windows Firewall already lets on the network (for OBS on the streaming PC)
                 string p = Path.Combine(dir.Trim(), "python.exe");
                 if (dir.Trim().Length > 0 && File.Exists(p) && !p.Contains("WindowsApps")) return p;
             }
@@ -6136,7 +5583,6 @@ class DashForm : Form
         return null;
     }
 
-    // ------------------------------------------------------------ tray
     void BuildTray()
     {
         tray = new NotifyIcon();
@@ -6149,11 +5595,10 @@ class DashForm : Form
         FillMenu(menu);
         tray.ContextMenuStrip = menu;
         overlay = new GameOverlay(Log, OverlayBlocked) { On = cfg.overlay, BannerScale = SizeOf(cfg.overlaySize) };
-        inputs = new InputStrip(Log, m => { try { if (core != null) core.PostWebMessageAsString(m); } catch { } });   // stick inputs: off until the page sends what to show
+        inputs = new InputStrip(Log, m => { try { if (core != null) core.PostWebMessageAsString(m); } catch { } });
         Log("game overlay " + (cfg.overlay ? "on" : "off") + (GameOverlay.AnyWindow ? " (test: over any window)" : ""));
-        // the mining scanner (13 Dec): its own thread; the label over the game, and the page, hear from it here
-        scanLabel = new ScanLabel { Log = Log, Avoid = () => overlay != null ? overlay.BannerRect : Rectangle.Empty };   // its place and size: the page sends them (scan-ov)
-        guideLabel = new GuideLabel { Pin = new PinLabel { On = cfg.overlay, Scale1 = SizeOf(cfg.overlaySize) }, On = cfg.overlay, BannerScale = SizeOf(cfg.overlaySize), Avoid = () => new[] { overlay != null ? overlay.BannerRect : Rectangle.Empty, scanLabel != null ? scanLabel.Rect : Rectangle.Empty } };
+        scanLabel = new ScanLabel { Log = Log, Avoid = () => overlay != null ? overlay.BannerRect : Rectangle.Empty };
+        guideLabel = new GuideLabel { Feed = new HeadingFeed(() => Svc + "api/heading"), On = cfg.overlay, BannerScale = SizeOf(cfg.overlaySize), Avoid = () => new[] { overlay != null ? overlay.BannerRect : Rectangle.Empty, scanLabel != null ? scanLabel.Rect : Rectangle.Empty } };
         scanner = new MiningScanner(Log) { Enabled = cfg.scan };
         scanner.Found = (v, box) => { try { BeginInvoke((Action)delegate { ScanFound(v, box); }); } catch { } };
         scanner.Lost = () => { try { BeginInvoke((Action)delegate { if (scanLabel != null && !RockUp) scanLabel.Gone(); }); } catch { } };
@@ -6170,7 +5615,6 @@ class DashForm : Form
         spotter.PosFound = p => { try { BeginInvoke((Action)delegate { SpotFound(p); }); } catch { } };
         spotter.Start();
     }
-    // MAP > EXACT SPOT (22 Dec): off until it's switched on. The numbers go to the page and nowhere else
     MiningScanner spotter;
     void SpotSet(bool on) { cfg.spot = on; SaveSettings(); if (spotter != null) spotter.Enabled = on; Log("position reader " + (on ? "on" : "off") + " (chosen in the app)"); TellHost(); }
     static string Metres(double[] m) { var c = System.Globalization.CultureInfo.InvariantCulture; return "[" + m[0].ToString("0.##", c) + "," + m[1].ToString("0.##", c) + "," + m[2].ToString("0.##", c) + "]"; }
@@ -6184,7 +5628,6 @@ class DashForm : Form
     GuideLabel guideLabel; bool guideSaid;
     int scanWhyLines;
     int scanSent, scanSentAt;
-    // AUTO-READ on / off, from the main window or MINING in its own window (14 Dec); both are told
     void ScanSet(bool on)
     {
         cfg.scan = on;
@@ -6196,18 +5639,16 @@ class DashForm : Form
         DashForm mp;
         if (pops.TryGetValue("mining", out mp) && !mp.IsDisposed) mp.TellHost();
     }
-    // a number read: the label follows it; the page hears each new number (and says what it is: scan-label)
     void ScanFound(int v, Rectangle box)
     {
         if (scanLabel == null || !cfg.scan) return;
-        bool mine = !RockUp, back = mine && labelRock;       // while a rock's panel is up the alert is the rock's; after it, the number's again
+        bool mine = !RockUp, back = mine && labelRock;
         if (mine) { labelRock = false; if (v != scanSent || back) scanLabel.Clear(); scanLabel.Seen(box); }
         if (v == scanSent && !back && Environment.TickCount - scanSentAt < 15000) return;
         if (v != scanSent) Log("mining scanner read " + v + " (" + scanner.Looks + " follow-up reads, " + scanner.Fulls + " screen searches, " + scanner.Mids + " middle searches, " + scanner.Ms + " ms so far)");
         scanSent = v; scanSentAt = Environment.TickCount;
-        TellMining("{\"type\":\"scan\",\"rs\":" + v + (RockUp ? ",\"rock\":true" : "") + "}");   // rock: a rock's panel is up too, so WHAT IT IS stays on the rock
+        TellMining("{\"type\":\"scan\",\"rs\":" + v + (RockUp ? ",\"rock\":true" : "") + "}");
     }
-    // WHAT NUMBER DO YOU SEE? (26 Dec): the page's answer, a skip, forgetting it all, and whether to ask at all
     void ScanLesson(string m)
     {
         if (scanner == null) return; string act = GameOverlay.Field(m, "act") ?? "", ok = "null"; int v;
@@ -6217,13 +5658,12 @@ class DashForm : Form
         else if (act == "asks") { bool on = m.Contains("\"on\":true"); scanner.SetAsks(on); Log("mining scanner: questions " + (on ? "on" : "off")); }
         TellMining("{\"type\":\"scan-learned\",\"act\":\"" + (act == "teach" || act == "forget" || act == "skip" ? act : "") + "\",\"ok\":" + ok + ",\"n\":" + scanner.LessonCount + ",\"digits\":\"" + scanner.DigitsKnown + "\",\"asks\":" + (scanner.Asks ? "true" : "false") + "}");
     }
-    void TellMining(string m)                       // the page, and (14 Dec) MINING in its own window
+    void TellMining(string m)
     {
         try { if (core != null) core.PostWebMessageAsString(m); } catch { }
         DashForm mp;
         if (pops.TryGetValue("mining", out mp) && !mp.IsDisposed && mp.core != null) try { mp.core.PostWebMessageAsString(m); } catch { }
     }
-    // REFINERY (15 Dec): the orders on the terminal. The page keeps the list. Letters, digits, spaces, "-" and "|" only, so no escaping
     string refSaid = ""; int refLines;
     void RefineryFound(RefineryReader.Look l)
     {
@@ -6238,7 +5678,6 @@ class DashForm : Form
         if (said != refSaid && refLines < 150) { refSaid = said; refLines++; Log("refinery terminal: " + said); }
         TellMining("{\"type\":\"refinery\",\"place\":\"" + l.place + "\",\"unread\":" + l.unread + ",\"orders\":[" + j + "]}");
     }
-    // WHAT IT IS (15 Dec): what the rock is made of, and what's in the hold. Letters, digits, dots and "?" only, so no escaping
     string listSaid = "", holdSaid = ""; int listLines;
     void ListsFound(RockReader.Lists l, int mass)
     {
@@ -6247,7 +5686,6 @@ class DashForm : Form
         if (listLines < 200 && l.used != "" && l.used + l.cap != holdSaid) { holdSaid = l.used + l.cap; listLines++; Log("mining scanner read the hold: " + l.used + " of " + l.cap + " SCU" + (l.cargo != "" ? ", " + l.cargo.Replace("|", " / ") : "")); }
         TellMining("{\"type\":\"rock-lists\",\"mass\":" + mass + ",\"scu\":\"" + l.scu + "\",\"comp\":\"" + l.comp + "\",\"used\":\"" + l.used + "\",\"cap\":\"" + l.cap + "\",\"cargo\":\"" + l.cargo + "\"}");
     }
-    // BREAK (15 Dec): a rock read off the SCAN RESULTS panel. The page works out whether your lasers can break it
     string rockSent = ""; int rockSentAt, rockSeen; bool labelRock;
     bool RockUp { get { return rockSeen != 0 && Environment.TickCount - rockSeen < 3000; } }
     void RockFound(RockReader.Rock k)
@@ -6255,7 +5693,7 @@ class DashForm : Form
         if (scanLabel == null || !cfg.scan) return;
         bool back = !labelRock || !RockUp;
         string rock = k.mass + "|" + k.res + "|" + k.side + (k.extract ? "|x" : "");
-        if (k.extract) { if (RockUp) scanLabel.Gone(); rockSeen = 0; back = false; }   // pulling pieces in: nothing to say about breaking them
+        if (k.extract) { if (RockUp) scanLabel.Gone(); rockSeen = 0; back = false; }
         else
         {
             rockSeen = Environment.TickCount; if (rockSeen == 0) rockSeen = 1;
@@ -6274,7 +5712,6 @@ class DashForm : Form
     InputStrip inputs;
     bool overlayBlockedSaid;
     static float SizeOf(string s) { return s == "s" ? 0.8f : s == "l" ? 1.3f : 1f; }
-    // Star Citizen in exclusive Fullscreen: nothing can show over it, so say so once
     void OverlayBlocked()
     {
         if (overlayBlockedSaid || core == null) return;
@@ -6319,7 +5756,6 @@ class DashForm : Form
             clk.Click += delegate { AllClickable(); };
             menu.Items.Add(clk);
         }
-        // one Screen menu (7 Dec): the same choices as Settings > SCREEN, numbered as on its map
         var scr = new ToolStripMenuItem("Screen");
         var auto = new ToolStripMenuItem("Automatic (the Edge-sized screen, or a 32:9 one)");
         auto.Checked = cfg.monitor.Length == 0;
@@ -6349,7 +5785,7 @@ class DashForm : Form
         menu.Items.Add(scr);
         var ov = new ToolStripMenuItem("Game overlay (invites over the game - Borderless)");
         ov.Checked = cfg.overlay;
-        ov.Click += delegate { cfg.overlay = !cfg.overlay; SaveSettings(); if (overlay != null) overlay.On = cfg.overlay; if (guideLabel != null) guideLabel.On = guideLabel.Pin.On = cfg.overlay; Log("game overlay " + (cfg.overlay ? "on" : "off")); TellHost(); };
+        ov.Click += delegate { cfg.overlay = !cfg.overlay; SaveSettings(); if (overlay != null) overlay.On = cfg.overlay; if (guideLabel != null) guideLabel.On = cfg.overlay; Log("game overlay " + (cfg.overlay ? "on" : "off")); TellHost(); };
         menu.Items.Add(ov);
         var cap = new ToolStripMenuItem("Hide from OBS and screenshots");
         cap.Checked = cfg.hideFromCapture;
@@ -6358,7 +5794,6 @@ class DashForm : Form
         var reload = new ToolStripMenuItem("Reload");
         reload.Click += delegate { if (core != null) Go(); };
         menu.Items.Add(reload);
-        // for a bug report: the logs zipped onto the Desktop (the service does it), or the folder
         var report = new ToolStripMenuItem("Save a crash report");
         report.Click += delegate
         {
@@ -6378,18 +5813,15 @@ class DashForm : Form
         menu.Items.Add(quit);
     }
 
-    // the tray icon, double-clicked: the window in front, on a screen
     void BringBack()
     {
+        if (tucked) { Tuck(false); return; }
         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
         if (Windowed) PlaceWindow();
         Show();
-        bool top = TopMost; TopMost = true; TopMost = top;     // to the front without taking focus
+        bool top = TopMost; TopMost = true; TopMost = top;
     }
 
-    // Settings > UPDATES > INSTALL: the service has unpacked the new version and
-    // written data\update\apply.ps1, which waits for this app to close, copies the
-    // new files over (never data\), and starts it again
     void ApplyUpdate()
     {
         string ps1 = Path.Combine(data, "update", "apply.ps1");
@@ -6405,7 +5837,6 @@ class DashForm : Form
         catch (Exception e) { Log("update: could not start the installer: " + e.Message); }
     }
 
-    // start again a moment after this one has gone (one copy at a time)
     void Relaunch()
     {
         try
@@ -6418,9 +5849,6 @@ class DashForm : Form
         Quit();
     }
 
-    // Quitting: first each window tells the party server it's going (window.spoonerBye),
-    // so your party and friends see you offline at once rather than 20 s later. Each answers
-    // "byedone"; after 1.5 s it quits anyway.
     bool quitting, gone;
     int byeWaiting;
     void Quit()
@@ -6445,9 +5873,6 @@ class DashForm : Form
     }
     void ByeDone() { if (--byeWaiting <= 0) Gone(); }
 
-    // Signing in: the page asks for the sign-in page in the person's own browser.
-    // Only these places, so a page can never make it open anything else.
-    // what the page may put on the clipboard: a short line of text (a friend code), nothing else
     static string CopyText(string msg)
     {
         try
@@ -6470,11 +5895,9 @@ class DashForm : Form
             object o; if (!d.TryGetValue("url", out o) || o == null) return null;
             Uri u; if (!Uri.TryCreate(o.ToString(), UriKind.Absolute, out u)) return null;
             string h = u.Host.ToLowerInvariant();
-            // discord.com too (6 Dec): 0.1.47 dropped Discord sign-in links, so the party server sends them by way of itself
             if (u.Scheme == "https" && (h == "id.twitch.tv" || h == "discord.com" || h == "party.citizenspooner.com" || h == "uexcorp.space")) return u.AbsoluteUri;
-            // Settings > GENERAL's SUPPORT AND UPDATES: exactly these two, nothing else on those sites
             if (u.AbsoluteUri == "https://discord.gg/SpoonerCrew" || u.AbsoluteUri == "https://www.twitch.tv/citizenspooner" || u.AbsoluteUri == "https://streamelements.com/citizenspooner/tip") return u.AbsoluteUri;
-            if (u.Scheme == "http" && (h == "127.0.0.1" || h == "localhost")) return u.AbsoluteUri;   // a test party server
+            if (u.Scheme == "http" && (h == "127.0.0.1" || h == "localhost")) return u.AbsoluteUri;
         }
         catch { }
         return null;
@@ -6492,7 +5915,7 @@ class DashForm : Form
         try
         {
             if (minder != null) minder.Dispose();
-            bool got = Monitor.TryEnter(svcLock, 4000);                    // not while it's being started
+            bool got = Monitor.TryEnter(svcLock, 4000);
             try { if (server != null && !server.HasExited) { server.Kill(); Log("service stopped"); } }
             finally { if (got) Monitor.Exit(svcLock); }
         }
@@ -6501,7 +5924,6 @@ class DashForm : Form
         Application.Exit();
     }
 
-    // ------------------------------------------------------------ tabs in their own windows
     static string TabName(string t)
     {
         switch (t) { case "suit": return "On Foot"; case "flight": return "Flight"; case "ground": return "Ground"; case "mfd": return "MFD"; case "fleet": return "Social"; case "map": return "Map"; case "org": return "Org"; case "keys": return "Keybinds"; case "mining": return "Mining"; case "bp": return "Blueprints"; case "custom": return "Custom"; case "server": return "Server"; case "cargo": return "Cargo"; case "trade": return "Trading"; case "hangar": return "Hangar"; case "salvage": return "Salvage"; case "deck": return "Deck"; }
@@ -6517,7 +5939,7 @@ class DashForm : Form
         {
             var d = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(msg);
             object t;
-            if (d.TryGetValue("tab", out t) && t != null && t.ToString() == "panel")      // a panel or an MFD page (6 Dec)
+            if (d.TryGetValue("tab", out t) && t != null && t.ToString() == "panel")
             {
                 object o; string k = null;
                 if (d.TryGetValue("mfd", out o) && o != null) k = "mfd:" + o; else if (d.TryGetValue("panel", out o) && o != null) k = "panel:" + o; else if (d.TryGetValue("group", out o) && o != null) k = "group:" + o;
@@ -6525,7 +5947,7 @@ class DashForm : Form
             }
             if (d.TryGetValue("tab", out t) && t != null && Array.IndexOf(TABS, t.ToString()) >= 0)
             {
-                object o;   // an org's own window: tab "org" with its id (letters, digits, - and _ only)
+                object o;
                 if (t.ToString() == "org" && d.TryGetValue("org", out o) && o != null && System.Text.RegularExpressions.Regex.IsMatch(o.ToString(), "^[A-Za-z0-9_-]{1,40}$")) return "org:" + o;
                 return t.ToString();
             }
@@ -6534,7 +5956,6 @@ class DashForm : Form
         return null;
     }
 
-    // the main window: open a tab in its own window, or bring it forward if it's already out
     void PopOut(string tab)
     {
         if (tab == null || core == null) return;
@@ -6542,7 +5963,7 @@ class DashForm : Form
         DashForm f;
         if (pops.TryGetValue(tab, out f) && !f.IsDisposed) { f.byHand = true; f.isAway = false; f.BringBack(); return; }
         var inside = new List<string>();
-        if (IsPanelWin(tab)) { foreach (var kv in pops) if (IsGroupWin(kv.Key) && !kv.Value.IsDisposed && GroupKeys(kv.Key).Contains(tab)) { kv.Value.byHand = true; kv.Value.isAway = false; kv.Value.BringBack(); return; } }   // out already, in a combined window
+        if (IsPanelWin(tab)) { foreach (var kv in pops) if (IsGroupWin(kv.Key) && !kv.Value.IsDisposed && GroupKeys(kv.Key).Contains(tab)) { kv.Value.byHand = true; kv.Value.isAway = false; kv.Value.BringBack(); return; } }
         else if (IsGroupWin(tab)) { inside = GroupKeys(tab); if (inside.Count < 2) { Log("combined pop-out " + tab + ": no layout kept for it"); SetPopOpen(tab, false); return; } }
         f = new DashForm(tab, this, env); f.byHand = !startPops; f.startOn = openOn; lost.Remove(tab);
         pops[tab] = f;
@@ -6550,16 +5971,15 @@ class DashForm : Form
         f.Show(); ApplyAway(); if (startPops) Cloak(f, 0);
         SetPopOpen(tab, true);
         Log("tab in its own window: " + tab + (inside.Count > 0 ? " (" + string.Join(", ", inside.ToArray()) + ")" : ""));
-        foreach (var k in inside) if (pops.TryGetValue(k, out f) && !f.IsDisposed) f.CloseSolo();   // each panel once: it's in the combined one now
+        foreach (var k in inside) if (pops.TryGetValue(k, out f) && !f.IsDisposed) f.CloseSolo();
         TellPopped(); ApplyAway();
     }
 
     List<string> awayKeys = new List<string>(); bool isAway, awayAll, byHand;
-    bool gameWait = true, peek, startPops;       // (the main window's)
+    bool gameWait = true, peek, startPops;
     bool AwayNow { get { return awayAll || (gameWait && !peek); } }
     [DllImport("dwmapi.dll", EntryPoint = "DwmSetWindowAttribute")] static extern int DwmCloak(IntPtr h, int what, ref int v, int size);
-    static void Cloak(Form f, int on) { try { DwmCloak(f.Handle, 13, ref on, 4); } catch { } }      // not drawn while it's opened and put away: no blink at the start
-    // every pop-out out of the way for now, and back (the page's button, the tray). Hidden, not closed; not kept when the app closes
+    static void Cloak(Form f, int on) { try { DwmCloak(f.Handle, 13, ref on, 4); } catch { } }
     void HideAll(bool on)
     {
         if (gameWait) { awayAll = false; peek = !on; if (on) foreach (var f in pops.Values) f.byHand = false; }
@@ -6596,7 +6016,6 @@ class DashForm : Form
         if (gone + back > 0) Log("panels following you: " + gone + " put away, " + back + " back");
     }
 
-    // a solo window closed by the person: the tab goes back on the main bar
     void PopClosed(string tab)
     {
         pops.Remove(tab);
@@ -6611,8 +6030,8 @@ class DashForm : Form
         if (core == null) return;
         var open = new List<string>();
         var all = ReadPops();
-        foreach (var kv in pops) if (!kv.Value.IsDisposed) { open.Add(kv.Key); if (IsGroupWin(kv.Key)) open.AddRange(KeysOf(all, kv.Key)); }   // the panels inside count as out too
-        var shut = new List<Dictionary<string, object>>();                      // combined ones closed lately: the right-click menu offers them again
+        foreach (var kv in pops) if (!kv.Value.IsDisposed) { open.Add(kv.Key); if (IsGroupWin(kv.Key)) open.AddRange(KeysOf(all, kv.Key)); }
+        var shut = new List<Dictionary<string, object>>();
         foreach (var kv in all) if (IsGroupWin(kv.Key) && !pops.ContainsKey(kv.Key) && !lost.ContainsKey(kv.Key)) shut.Add(new Dictionary<string, object> { { "id", kv.Key.Substring(6) }, { "keys", KeysOf(all, kv.Key) } });
         var wins = new List<Dictionary<string, object>>();
         foreach (var kv in pops)
@@ -6630,8 +6049,6 @@ class DashForm : Form
 
     void CloseSolo() { closingSolo = true; Close(); }
 
-    // a panel's window: the page says how big its box is (CSS pixels, and the screen's scale). The window
-    // takes that shape at the same scale as before - 1x the first time - kept between half and twice.
     void PanelSize(string msg)
     {
         if (!IsPanelWin(solo) || IsDisposed) return;
@@ -6649,10 +6066,10 @@ class DashForm : Form
             {
                 string was = Text;
                 Text = cfg.name + " - " + System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(o.ToString().ToLowerInvariant());
-                if (Text != was && owner != null && !owner.IsDisposed) owner.TellPopped();   // Settings' list of pop-outs names it
+                if (Text != was && owner != null && !owner.IsDisposed) owner.TellPopped();
             }
             if (WindowState != FormWindowState.Normal) WindowState = FormWindowState.Normal;
-            double k = oldW > 0 && saved ? Width / oldW : saved ? Width / natW : 1;          // the scale it was at
+            double k = oldW > 0 && saved ? Width / oldW : saved ? Width / natW : 1;
             if (natFree && saved) { Remember(); return; }
             k = Clamp(k, PANEL_MIN, PANEL_MAX);
             int iw = (int)Math.Round(natW * k), ih = (int)Math.Round(natH * k);
@@ -6663,19 +6080,11 @@ class DashForm : Form
         catch { }
     }
 
-    // where each tab's window was, whether it's kept on top, and whether it was open: data\popouts.json
-    // ------------------------------------------------------------ COMBINED POP-OUTS
-    // "you go to drag gload into the velocity panel, it lets you combined them and customise the layout": let go of one
-    // panel's window with the mouse over another's and they become one window. That's a "group:<id>" window showing
-    // app/group.html, which holds each panel in a frame of its own. Its layout is a tree, kept in popouts.json:
-    //   a panel { k:"panel:g" }, or a split { d:"r"|"c" (a row or a column), c:[...], s:[sizes] }
-    // The page owns the tree once it's open (moving, sizing, pulling out) and sends it here on every change, with where
-    // each panel is ("cells", as parts of the window), so a drop can land beside the right one.
-    Rectangle moveFrom;                        // where the window was when this move or resize began
+    Rectangle moveFrom;
     DropMark mark; DashForm dropOn; string dropSide, dropAt;
-    DashForm joining;                          // the window being taken into this combined one: closed once the page has it
-    List<object[]> cells = new List<object[]>();   // key, x, y, w, h (0 to 1)
-    const double JOIN_GROW = 1.35;             // a panel taken in is made at most this much bigger to match
+    DashForm joining;
+    List<object[]> cells = new List<object[]>();
+    const double JOIN_GROW = 1.35;
 
     static List<string> KeysIn(object node, int deep)
     {
@@ -6691,14 +6100,12 @@ class DashForm : Form
         return e != null && e.TryGetValue("tree", out o) ? KeysIn(o, 0) : new List<string>();
     }
     List<string> GroupKeys(string group) { return KeysOf(ReadPops(), group); }
-    // this window as something to put into a layout: its panel or its tree, and its size now
     Dictionary<string, object> AsPart()
     {
         if (!IsGroupWin(solo)) return new Dictionary<string, object> { { "k", solo } };
         object o; return PopEntry(ReadPops(), solo).TryGetValue("tree", out o) ? o as Dictionary<string, object> : null;
     }
 
-    // the pop-out under the mouse that this one could join, the front one if they overlap
     DashForm JoinTarget(Native.POINT p)
     {
         if (owner == null || owner.IsDisposed) return null;
@@ -6707,17 +6114,16 @@ class DashForm : Form
             if (f != this && !f.IsDisposed && f.IsHandleCreated && f.Visible && !f.ghost && f.WindowState == FormWindowState.Normal && CanJoin(f.solo) && f.Bounds.Contains(p.X, p.Y)) { hit[f.Handle] = f; one = f; }
         if (hit.Count < 2) return one;
         int n = 0; DashForm t;
-        for (var h = Native.GetTopWindow(IntPtr.Zero); h != IntPtr.Zero && n < 4000; h = Native.GetWindow(h, 2), n++) if (hit.TryGetValue(h, out t)) return t;   // GW_HWNDNEXT: front to back
+        for (var h = Native.GetTopWindow(IntPtr.Zero); h != IntPtr.Zero && n < 4000; h = Native.GetWindow(h, 2), n++) if (hit.TryGetValue(h, out t)) return t;
         return one;
     }
-    // while it's dragged: which window, which side, and the mark that shows it
     void DropLook()
     {
         Native.POINT p; Native.GetCursorPos(out p);
         dropOn = JoinTarget(p);
         if (dropOn == null) { if (mark != null && mark.Visible) mark.Hide(); return; }
         Rectangle b = dropOn.Bounds, box = b; dropAt = null;
-        int rim = Math.Min(18, Math.Min(b.Width, b.Height) / 8);               // the very edge of a combined window: beside all of it
+        int rim = Math.Min(18, Math.Min(b.Width, b.Height) / 8);
         bool whole = p.X < b.Left + rim || p.X >= b.Right - rim || p.Y < b.Top + rim || p.Y >= b.Bottom - rim;
         if (IsGroupWin(dropOn.solo) && !whole)
             foreach (var c in dropOn.cells)
@@ -6733,18 +6139,16 @@ class DashForm : Form
         mark.Mark(dropSide == "l" ? new Rectangle(box.Left, box.Top, zw, box.Height) : dropSide == "r" ? new Rectangle(box.Right - zw, box.Top, zw, box.Height)
             : dropSide == "t" ? new Rectangle(box.Left, box.Top, box.Width, zh) : new Rectangle(box.Left, box.Bottom - zh, box.Width, zh));
     }
-    // let go: true if it's joining another
     bool DropDone()
     {
         var t = dropOn; dropOn = null;
         if (mark != null) { mark.Close(); mark.Dispose(); mark = null; }
-        if (t == null || t.IsDisposed || Bounds == moveFrom) return false;      // Escape puts it back where it was: not a drop
+        if (t == null || t.IsDisposed || Bounds == moveFrom) return false;
         string side = dropSide, at = dropAt;
         owner.BeginInvoke((Action)delegate { try { owner.Combine(t, this, side, at); } catch (Exception ex) { owner.Log("combining pop-outs: " + ex.Message); } });
         return true;
     }
 
-    // the main window: s goes to that side of t ("l", "r", "t", "b"), beside the panel "at" if t is a combined window
     void Combine(DashForm t, DashForm s, string side, string at)
     {
         if (t == null || s == null || t == s || t.IsDisposed || s.IsDisposed) return;
@@ -6772,8 +6176,8 @@ class DashForm : Form
         e["pinned"] = t.cfg.pinned; e["see"] = t.SeePct; e["hover"] = t.seeHover;
         WritePops(all);
         Log("pop-outs combined: " + t.solo + " + " + s.solo + " (" + side + ")");
-        PopOut(id);                                                 // which closes the two
-        if (!s.IsDisposed) s.CloseSolo();                           // (a combined window put into a panel's)
+        PopOut(id);
+        if (!s.IsDisposed) s.CloseSolo();
         if (IsGroupWin(s.solo)) ForgetGroup(s.solo);
         TellPopped();
     }
@@ -6785,7 +6189,6 @@ class DashForm : Form
         core.PostWebMessageAsString(new JavaScriptSerializer().Serialize(new Dictionary<string, object> { { "type", "group-tree" }, { "tree", o } }));
     }
 
-    // the page's layout changed: { tree, cells, name, w, h (a new size, in screen pixels), out (a panel pulled out) }
     void GroupMsg(string msg)
     {
         if (!IsGroupWin(solo) || IsDisposed || owner == null || owner.IsDisposed) return;
@@ -6829,7 +6232,6 @@ class DashForm : Form
     }
     string GroupKeysFirst(string g) { var l = GroupKeys(g); return l.Count > 0 ? l[0] : ""; }
 
-    // one panel left: an ordinary pop-out again, where the combined window was
     void Dissolve(DashForm g, string last, string pulled)
     {
         var at = g.Bounds; string id = g.solo;
@@ -6839,7 +6241,6 @@ class DashForm : Form
         if (pulled != null) PopBeside(pulled, at, true);
         TellPopped();
     }
-    // a panel out of a combined window: at its own last size, beside that window (or in its place)
     void PopBeside(string key, Rectangle g, bool beside)
     {
         var all = ReadPops(); var e = PopEntry(all, key); object o;
@@ -6854,7 +6255,6 @@ class DashForm : Form
         PopOut(key);
     }
     void ForgetGroup(string id) { var all = ReadPops(); if (all.Remove(id)) WritePops(all); }
-    // a combined window closed: its layout is kept so it can be opened again - the last six, one for each set of panels
     void KeepClosed(string id)
     {
         var all = ReadPops(); object o;
@@ -6865,7 +6265,7 @@ class DashForm : Form
             if (!IsGroupWin(k) || pops.ContainsKey(k) || lost.ContainsKey(k)) continue;
             bool kept = PopEntry(all, k).TryGetValue("kept", out o) && o is bool && (bool)o;
             if (k != id && mine.SetEquals(KeysOf(all, k))) { if (kept) PopEntry(all, id)["kept"] = true; all.Remove(k); continue; }
-            if (kept) continue;            // (as long as that loadout's on)
+            if (kept) continue;
             shut.Add(new KeyValuePair<int, string>(PopEntry(all, k).TryGetValue("closed", out o) && o is int ? (int)o : 0, k));
         }
         shut.Sort(delegate (KeyValuePair<int, string> a, KeyValuePair<int, string> b) { return b.Key.CompareTo(a.Key); });
@@ -6894,13 +6294,8 @@ class DashForm : Form
         catch { try { File.WriteAllText(PopsPath, t); } catch { } }
     }
 
-    // ------------------------------------------------------------ A WHOLE DASH, AND WHICH SCREEN
-    // LOADOUTS: the page asks for every window's place (pops-get) and hands back another set (pops-set): the windows shut, and the ones it names open.
-    // WHICH SCREEN: "a monitor selector when choosing pop outs so people don't end up running windows on screens they don't have using their resources
-    // without them knowing it". A pop-out whose screen goes (unplugged, or off so that Windows drops it) is closed, not moved over the game, and opens
-    // again when the screen's back. The page counts the open ones and says which screen each is on.
-    Screen startOn;                                                                   // (a pop-out's: the screen picked for its first time)
-    readonly Dictionary<string, bool> lost = new Dictionary<string, bool>();          // closed with their screen; true: it was opened by hand
+    Screen startOn;
+    readonly Dictionary<string, bool> lost = new Dictionary<string, bool>();
     readonly Dictionary<string, Rectangle> homes = new Dictionary<string, Rectangle>(), seenAt = new Dictionary<string, Rectangle>();
     readonly Dictionary<string, string> homeScr = new Dictionary<string, string>();
     string scrSig; DateTime scrAt; bool scrMoved;
@@ -6919,7 +6314,6 @@ class DashForm : Form
     }
     bool AwayFromScreens(string tab) { var r = PopRect(PopEntry(ReadPops(), tab)); return !r.IsEmpty && !OnAScreen(r); }
     static Screen ScreenOf(string dev) { foreach (var s in Screen.AllScreens) if (string.Equals(s.DeviceName, dev, StringComparison.OrdinalIgnoreCase)) return s; return null; }
-    // the same part of another screen, all of it on it
     static Rectangle OnScreen(Rectangle r, Screen to)
     {
         Rectangle a = Screen.FromRectangle(r).WorkingArea, b = to.WorkingArea;
@@ -6930,7 +6324,6 @@ class DashForm : Form
         return new Rectangle(Math.Max(b.Left, Math.Min(b.Right - w, x)), Math.Max(b.Top, Math.Min(b.Bottom - h, y)), w, h);
     }
     void PutPop(string tab, Rectangle r) { var all = ReadPops(); var e = PopEntry(all, tab); e["x"] = r.X; e["y"] = r.Y; e["w"] = r.Width; e["h"] = r.Height; WritePops(all); }
-    // POP OUT, on the screen picked (none picked: where it was)
     void PopOn(string tab, string dev)
     {
         if (tab == null) return;
@@ -6945,7 +6338,6 @@ class DashForm : Form
     }
     Screen openOn;
 
-    // the page's own questions; true: it was one of them
     bool DashMsg(string msg)
     {
         string t = msg.Contains("\"type\":\"pops-get\"") ? "get" : msg.Contains("\"type\":\"pops-set\"") ? "set" : msg.Contains("\"type\":\"pops-open\"") ? "open"
@@ -6962,7 +6354,7 @@ class DashForm : Form
         if (t == "get")
         {
             var all = ReadPops(); var w = new Dictionary<string, object>();
-            foreach (var kv in all) if (Array.IndexOf(TABS, kv.Key) >= 0 || IsPanelWin(kv.Key) || IsGroupWin(kv.Key)) { var e = kv.Value as Dictionary<string, object>; if (e != null) w[kv.Key] = e; }     // (never an org's window: it names the org)
+            foreach (var kv in all) if (Array.IndexOf(TABS, kv.Key) >= 0 || IsPanelWin(kv.Key) || IsGroupWin(kv.Key)) { var e = kv.Value as Dictionary<string, object>; if (e != null) w[kv.Key] = e; }
             var sc = new List<object>(); foreach (var s in Screen.AllScreens) sc.Add(new Dictionary<string, object> { { "n", ScreenNo(s) }, { "x", s.Bounds.X }, { "y", s.Bounds.Y }, { "w", s.Bounds.Width }, { "h", s.Bounds.Height }, { "main", s.Primary } });
             Say(js.Serialize(new Dictionary<string, object> { { "type", "pops-all" }, { "ask", ask }, { "wins", w }, { "screens", sc } }));
         }
@@ -7008,7 +6400,8 @@ class DashForm : Form
         else if (t == "save")
         {
             string name = d.TryGetValue("name", out o) ? o as string : null, text = d.TryGetValue("text", out o) ? o as string : null; bool ok = false;
-            if (text != null && text.Length < 1000000 && text.StartsWith("{\"app\":\"spooner-dash\""))
+            bool tap = Native.RealTap(); if (!tap) Log("saving a layout: asked for with no tap on the app - not saved");
+            if (tap && text != null && text.Length < 1000000 && text.StartsWith("{\"app\":\"spooner-dash\""))
                 try
                 {
                     var sb = new System.Text.StringBuilder(); foreach (char c in name ?? "") if (char.IsLetterOrDigit(c) || c == ' ' || c == '-' || c == '_') sb.Append(c);
@@ -7043,8 +6436,6 @@ class DashForm : Form
         return Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
     }
 
-    // every 1.5 s: where each pop-out sits (only once it has sat there for two looks, and only while the screens are the same ones), and a change of
-    // screens, once it has settled for 4 s. Windows moves the windows of a screen that goes before anyone can ask, so where they were is remembered here
     void ScreenWatch()
     {
         if (gone || IsDisposed || Disposing) return;
@@ -7065,7 +6456,6 @@ class DashForm : Form
         }
         if (tell) TellPopped();
     }
-    // (the tests can't unplug a screen: a file names one that counts as gone)
     string ScreensForTest() { try { string p = Path.Combine(data, "test-screen-gone.txt"); return cfg.port != 7820 && cfg.port != 7880 && File.Exists(p) ? File.ReadAllText(p).Trim() : null; } catch { return null; } }
     bool Gone(string dev) { return ScreenOf(dev) == null || dev == ScreensForTest(); }
     void ScreensSettled()
@@ -7074,7 +6464,7 @@ class DashForm : Form
         foreach (var kv in new List<KeyValuePair<string, DashForm>>(pops))
         {
             Rectangle h; string dev; if (kv.Value.IsDisposed || IsOrgWin(kv.Key) || !homes.TryGetValue(kv.Key, out h) || !homeScr.TryGetValue(kv.Key, out dev) || !Gone(dev)) continue;
-            if (ScreensForTest() == null && OnAScreen(h)) continue;                    // (the same place under another name)
+            if (ScreensForTest() == null && OnAScreen(h)) continue;
             bool hand = kv.Value.byHand; lost[kv.Key] = hand; kv.Value.CloseSolo(); PutPop(kv.Key, h); SetPopOpen(kv.Key, true); lostOn[kv.Key] = dev; shut++;
         }
         foreach (var k in new List<string>(lost.Keys))
@@ -7104,7 +6494,7 @@ class DashForm : Form
         var e = PopEntry(ReadPops(), solo); object o;
         cfg.winX = e.TryGetValue("x", out o) && o is int ? (int)o : 0; cfg.winY = e.TryGetValue("y", out o) && o is int ? (int)o : 0;
         cfg.winW = e.TryGetValue("w", out o) && o is int ? (int)o : 0; cfg.winH = e.TryGetValue("h", out o) && o is int ? (int)o : 0;
-        cfg.pinned = !(e.TryGetValue("pinned", out o) && o is bool) || (bool)o;           // kept on top unless unpinned
+        cfg.pinned = !(e.TryGetValue("pinned", out o) && o is bool) || (bool)o;
         if (e.TryGetValue("see", out o) && o is int) alpha = Math.Max(20, Math.Min(100, (int)o)) * 255 / 100;
         if (e.TryGetValue("hover", out o) && o is bool) seeHover = (bool)o;
         if (e.TryGetValue("ghost", out o) && o is bool) ghost = (bool)o;
@@ -7120,32 +6510,26 @@ class DashForm : Form
         WritePops(all);
     }
 
-    System.Windows.Forms.Timer retry;          // trying a failed page load again
-    ulong lastNav;                             // the newest page load started: an older one cut short by it isn't a failure
-    readonly HashSet<ulong> waitNavs = new HashSet<ulong>();   // the app's own waiting screens (NavigateToString)
+    System.Windows.Forms.Timer retry;
+    ulong lastNav;
+    readonly HashSet<ulong> waitNavs = new HashSet<ulong>();
     void StopRetry() { if (retry != null) { retry.Stop(); retry.Dispose(); retry = null; } }
     protected override void OnFormClosed(FormClosedEventArgs e) { StopRetry(); base.OnFormClosed(e); }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
-        Unpin();                                                // never leave the game's pointer held
+        Unpin();
         if (Solo)
         {
-            // the person closed it: back on the main bar. The app quitting: it opens again next time.
             if (closingSolo || e.CloseReason == CloseReason.UserClosing) { if (owner != null && !owner.IsDisposed) owner.PopClosed(solo); }
             base.OnFormClosing(e);
             return;
         }
-        // On the Edge only Quit (tray) closes it. A floating window closes like any
-        // app: the taskbar's Close window, or Alt+F4 - a proper Quit, service and all.
-        // Task Manager's End task, or another program asking it to close: a proper Quit too. It used to go without
-        // stopping the service, which then got in the next start's way (23 Dec)
         if (e.CloseReason == CloseReason.TaskManagerClosing && !gone) { e.Cancel = true; BeginInvoke((Action)Quit); return; }
         if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; if (Windowed) BeginInvoke((Action)Quit); return; }
         base.OnFormClosing(e);
     }
 
-    // ------------------------------------------------------------ settings and log
     void LoadSettings()
     {
         try
@@ -7177,7 +6561,7 @@ class DashForm : Form
             }
         }
         catch (Exception e) { Log("window.json unreadable, using defaults: " + e.Message); }
-        if (!Solo) SaveSettings();          // a solo window keeps its own place (popouts.json)
+        if (!Solo) SaveSettings();
     }
 
     void SaveSettings()

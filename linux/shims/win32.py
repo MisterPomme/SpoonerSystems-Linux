@@ -7,6 +7,7 @@
 #
 #   CreateToolhelp32Snapshot / Process32First / Process32Next  -> /proc
 #   OpenProcess / CloseHandle / GetExitCodeProcess             -> /proc
+#   QueryFullProcessImageName / K32GetProcessMemoryInfo        -> /proc
 #   GlobalMemoryStatusEx                                       -> /proc/meminfo
 #   GlobalAlloc / GlobalLock / LocalFree ...                   -> trivial
 #   anything else                                              -> 0, logged once
@@ -26,18 +27,109 @@ def _log(msg):
         print("[win32-shim] " + msg, file=sys.stderr)
 
 
+# The service hands over ctypes objects: handles wrapped in c_void_p, structures
+# by byref().
+def _val(h):
+    return (getattr(h, "value", h) or 0)
+
+
+def _obj(ref):
+    return getattr(ref, "_obj", ref)
+
+
+def _argv(pid):
+    try:
+        with open("/proc/%d/cmdline" % pid, "rb") as f:
+            return f.read().decode("utf-8", "replace").split("\0")
+    except OSError:
+        return [""]
+
+
+# linux/host/spooner_host.py of this copy of the app, if that is what it runs
+_HOST = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "host", "spooner_host.py")
+
+
+def _own_host(pid, argv):
+    if not (argv[1:2] and os.path.basename(argv[1]) == "spooner_host.py"):
+        return ""
+    try:
+        return _HOST if os.path.samefile(os.path.join("/proc/%d/cwd" % pid, argv[1]), _HOST) else ""
+    except OSError:
+        return ""
+
+
+def _is_exe(path):
+    return path.lower().endswith(".exe")
+
+
+# (pid, parent pid, name) of every process. A Windows program under Wine goes by
+# its .exe, as on Windows; the others by the kernel's name for them. Our own host
+# goes by the name of the Windows one, so its memory counts as the app's.
 def _procs():
     out = []
     for entry in os.listdir("/proc"):
         if not entry.isdigit():
             continue
+        pid = int(entry)
         try:
-            with open("/proc/%s/comm" % entry, "rb") as f:
-                name = f.read().decode("utf-8", "replace").strip()
+            with open("/proc/%d/stat" % pid, "rb") as f:
+                stat = f.read().decode("utf-8", "replace")
         except OSError:
             continue
-        out.append((int(entry), name))
+        # pid (name) state ppid ...: the name may hold spaces and brackets itself
+        name, _, rest = stat.partition("(")[2].rpartition(")")
+        argv = _argv(pid)
+        if _is_exe(argv[0]):
+            name = argv[0].replace("\\", "/").rpartition("/")[2]
+        elif _own_host(pid, argv):
+            name = "SpoonerSystems.exe"
+        out.append((pid, int(rest.split()[1]), name))
     return out
+
+
+# The file a process runs. Under Wine /proc/<pid>/exe is Wine's own loader, so the
+# Windows path is followed through the prefix's drives instead. "" if unknown.
+def _image_path(pid):
+    argv = _argv(pid)
+    argv0 = argv[0]
+    if _own_host(pid, argv):
+        return _HOST  # the service counts it as the app's only if it is in its folder
+    try:
+        if not _is_exe(argv0):
+            return os.readlink("/proc/%d/exe" % pid)
+        path = argv0.replace("\\", "/")
+        if path[1:3] != ":/":
+            return path if path.startswith("/") else ""
+        with open("/proc/%d/environ" % pid, "rb") as f:
+            env = dict(v.split(b"=", 1) for v in f.read().split(b"\0") if b"=" in v)
+        prefix = os.fsdecode(env.get(b"WINEPREFIX", b"")) or os.path.join(
+            os.fsdecode(env.get(b"HOME", b"")), ".wine")
+        return os.path.join(os.path.realpath(os.path.join(prefix, "dosdevices", path[:2].lower())), path[3:])
+    except OSError:
+        return ""
+
+
+# Windows counts what a process has asked for (commit); the nearest here is its
+# own memory, in RAM or swapped out.
+def _process_memory(h, ref):
+    kb = {}
+    try:
+        with open("/proc/%d/status" % _val(h)) as f:
+            for line in f:
+                k, _, v = line.partition(":")
+                if k in ("VmRSS", "VmHWM", "RssAnon", "VmSwap"):
+                    kb[k] = int(v.split()[0]) * 1024
+    except OSError:
+        return 0
+    if "VmRSS" not in kb:
+        return 0  # a kernel thread
+    pmc = _obj(ref)
+    private = kb.get("RssAnon", 0) + kb.get("VmSwap", 0)
+    for k, v in (("WorkingSetSize", kb["VmRSS"]), ("PeakWorkingSetSize", kb.get("VmHWM", 0)),
+                 ("PagefileUsage", private), ("PrivateUsage", private)):
+        if hasattr(pmc, k):
+            setattr(pmc, k, v)
+    return 1
 
 
 def _meminfo():
@@ -49,7 +141,8 @@ def _meminfo():
     return info
 
 
-def _fill_mem(lp):
+def _fill_mem(ref):
+    lp = _obj(ref)
     m = _meminfo()
     total = m.get("MemTotal", 0)
     avail = m.get("MemAvailable", 0)
@@ -72,27 +165,14 @@ def _fill_mem(lp):
                 setattr(lp, k, v)
             except (AttributeError, ValueError):
                 pass
+    return 1
 
 
-def _fill_entry(ref, pid, name):
-    if hasattr(ref, "dwSize"):
-        try:
-            ref.dwSize = ref.dwSize if isinstance(getattr(ref, "dwSize"), int) else ctypes.sizeof(ref)
-        except Exception:
-            pass
-    for k, v in (("th32ProcessID", pid), ("th32ParentProcessID", 0), ("cntThreads", 0), ("dwFlags", 0)):
-        if hasattr(ref, k):
-            try:
-                setattr(ref, k, v)
-            except Exception:
-                pass
-    if hasattr(ref, "szExeFile"):
-        try:
-            field = getattr(ref, "szExeFile")
-            enc = name.encode("utf-8") if isinstance(field, ctypes.Array) and field._type_ is ctypes.c_char else name.encode("utf-16-le")
-            ctypes.memmove(ctypes.addressof(field), enc, min(len(enc), ctypes.sizeof(field) - 2))
-        except Exception:
-            pass
+def _fill_entry(ref, pid, ppid, name):
+    entry = _obj(ref)
+    entry.th32ProcessID = pid
+    entry.th32ParentProcessID = ppid
+    entry.szExeFile = name[:259]  # WCHAR[260]
 
 
 class _Snapshot:
@@ -102,7 +182,7 @@ class _Snapshot:
 
 
 _snapshots = {}
-_next_handle = [1000]
+_next_handle = [1 << 32]  # above any pid: OpenProcess's handle is the pid itself
 
 
 def _next():
@@ -110,9 +190,15 @@ def _next():
     return _next_handle[0]
 
 
+def _close(h):
+    _snapshots.pop(_val(h), None)
+    return 1
+
+
 _KNOWN = {
-    "OpenProcess": lambda access, inherit, pid: pid,
-    "CloseHandle": lambda h: 1,
+    "OpenProcess": lambda access, inherit, pid: pid if os.path.exists("/proc/%d" % pid) else 0,
+    "CloseHandle": _close,
+    "K32GetProcessMemoryInfo": lambda h, ref, size: _process_memory(h, ref),
     "GlobalMemoryStatusEx": _fill_mem,
     "GlobalAlloc": lambda flags, size: _next(),
     "GlobalLock": lambda h: h,
@@ -201,9 +287,8 @@ def _call(name, args):
         _snapshots[h] = _Snapshot()
         return h
     if name in ("Process32First", "Process32Next"):
-        h = args[0]
         ref = args[1]
-        snap = _snapshots.get(h)
+        snap = _snapshots.get(_val(args[0]))
         if snap is None:
             return 0
         if name == "Process32First":
@@ -212,23 +297,21 @@ def _call(name, args):
             snap.i += 1
         if snap.i >= len(snap.items):
             return 0
-        pid, nm = snap.items[snap.i]
-        _fill_entry(ref, pid, nm)
+        _fill_entry(ref, *snap.items[snap.i])
         return 1
     if name == "GetExitCodeProcess":
         code = args[1]
         try:
-            code._obj.value = 259 if os.path.exists("/proc/%d" % args[0]) else 0
+            code._obj.value = 259 if os.path.exists("/proc/%d" % _val(args[0])) else 0
         except Exception:
             pass
         return 1
     if name in ("GetProcessImageFileName", "QueryFullProcessImageName"):
-        buf = args[2] if name == "QueryFullProcessImageNameW" else args[1]
-        try:
-            path = os.readlink("/proc/%d/exe" % args[0]).encode("utf-8")
-            ctypes.memmove(ctypes.addressof(buf), path, min(len(path) + 1, ctypes.sizeof(buf)))
-        except Exception:
-            pass
+        buf = args[2] if name == "QueryFullProcessImageName" else args[1]
+        path = _image_path(_val(args[0]))
+        if not path or len(path) >= len(buf):
+            return 0
+        buf.value = path
         return 1
     if name in _KNOWN and _KNOWN[name] is not None:
         return _KNOWN[name](*args)

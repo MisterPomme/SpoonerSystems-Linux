@@ -449,6 +449,9 @@ SIGN OUT EVERYWHERE|ODHLÁSIT VŠUDE
 TAP AGAIN TO SIGN OUT EVERYWHERE|KLEPNĚTE ZNOVU PRO ODHLÁŠENÍ VŠUDE
 SIGNED OUT ON EVERY PC AND DEVICE|ODHLÁŠENO NA VŠECH PC A ZAŘÍZENÍCH
 A TAB ON THE LEFT OF FLIGHT|ZÁLOŽKA VLEVO NA FLIGHT
+A TAB ON THE LEFT OF THESE PAGES|KARTA VLEVO NA TĚCHTO STRÁNKÁCH
+SLIDES OUT ON THE PAGES YOU CHOOSE, NEVER OVER THE GAME|VYSUNE SE NA STRÁNKÁCH, KTERÉ VYBEREŠ, NIKDY PŘES HRU
+THE LANDING CAMERA IS ON THE LEFT SIDE|PŘISTÁVACÍ KAMERA JE NA LEVÉ STRANĚ
 TAP IT AND THE LANDING CAMERA SLIDES OUT|KLEPNĚTE A PŘISTÁVACÍ KAMERA VYJEDE
 COMES OUT WITH THE LANDING GEAR|VYJEDE S PODVOZKEM
 OFF: ONLY WHEN YOU TAP ITS TAB|VYP: JEN KDYŽ KLEPNETE NA ZÁLOŽKU
@@ -1651,6 +1654,13 @@ ON YOUR MARKERS|MEZI TVÝMI ZNAČKAMI
 ADD TO MY MARKERS|PŘIDAT DO MÝCH ZNAČEK
 EXACT SPOT NOT SHARED YET|PŘESNÉ MÍSTO ZATÍM NESDÍLENO
 LOCATION NOT SHARED YET|POLOHA ZATÍM NESDÍLENA
+BEACON PARTY|SKUPINA SIGNÁLU
+CALLED THE BEACON|VYSLAL SIGNÁL
+COMING TO YOU|MÍŘÍ K TOBĚ
+ON YOUR WAY|JSI NA CESTĚ
+ON THEIR WAY|NA CESTĚ
+THEIR LOCATION|JEJICH POLOHA
+NEEDS A RIDE|POTŘEBUJE ODVOZ
 WITH YOU NOW|TEĎ U TEBE
 WITH THEM NOW|UŽ JE TAM
 JUMPING|VE SKOKU
@@ -2671,8 +2681,29 @@ Counts itself. Friends and org mates don't count.|Počítá se samo. Přátelé 
 ~SHARE MY COMPLETED CONTRACTS WITH {}|SDÍLET MÉ DOKONČENÉ KONTRAKTY S ORG {}
 Only the total is sent, from when you turned it on. Whoever signs off promotions can see it. Turn it off any time.|Posílá se jen součet, a to od chvíle zapnutí. Vidí ho ti, kdo potvrzují povýšení. Vypnout to můžeš kdykoli.
 Off: contracts don't count for you until you turn it on. Only the total is sent, and whoever signs off promotions can see it.|Vypnuto: kontrakty se ti nepočítají, dokud to nezapneš. Posílá se jen součet a vidí ho ti, kdo potvrzují povýšení.
+POSTED TO YOUR ORG'S DISCORD. NOBODY IN THE APP COULD TAKE IT|ZVEŘEJNĚNO NA DISCORDU TVÉ ORG. V APLIKACI HO NIKDO NEMOHL PŘIJMOUT
 SOMEONE SHARED A LOCATION|NĚKDO SDÍLEL POLOHU
 YOUR DISCORD STAYS YOURS|TVŮJ DISCORD ZŮSTÁVÁ TVŮJ
 THIS LINK CAN ONLY POST TO THAT ONE CHANNEL. IT CAN'T READ MESSAGES, SEE MEMBERS OR CHANGE YOUR SERVER. IT'S STORED SCRAMBLED, NEVER SHOWN TO ANYONE, AND USED ONLY FOR WHAT YOU TICK. DELETE THE WEBHOOK IN DISCORD AND IT STOPS STRAIGHT AWAY.|TENTO ODKAZ UMÍ JEN PSÁT DO TOHO JEDNOHO KANÁLU. NEMŮŽE ČÍST ZPRÁVY, VIDĚT ČLENY ANI MĚNIT TVŮJ SERVER. UKLÁDÁ SE ZAŠIFROVANĚ, NIKDY SE NIKOMU NEUKAZUJE A POUŽÍVÁ SE JEN NA TO, CO ZAŠKRTNEŠ. SMAŽ WEBHOOK V DISCORDU A HNED TO PŘESTANE.
 THE DISCORD FEED IS NOT SWITCHED ON YET|PROPOJENÍ S DISCORDEM ZATÍM NENÍ ZAPNUTÉ
+EVERY WEEK|KAŽDÝ TÝDEN
+EVERY MONTH|KAŽDÝ MĚSÍC
+REPEATS EVERY WEEK|OPAKUJE SE KAŽDÝ TÝDEN
+REPEATS EVERY MONTH|OPAKUJE SE KAŽDÝ MĚSÍC
+SAME DATE EACH MONTH|STEJNÉ DATUM KAŽDÝ MĚSÍC
+SAVE JUST THIS ONE|ULOŽIT JEN TUTO
+SAVE THIS AND ALL LATER|ULOŽIT TUTO A VŠECHNY DALŠÍ
+CANCEL JUST THIS ONE|ZRUŠIT JEN TUTO
+CANCEL THIS AND ALL LATER|ZRUŠIT TUTO A VŠECHNY DALŠÍ
+SAME AS YOUR PC|STEJNÉ JAKO NA PC
+ONE DASH ON BOTH SCREENS: WHAT YOU CHANGE ON ONE CHANGES ON THE OTHER · OFF: THIS DEVICE'S OWN DASH COMES BACK|JEDEN PANEL NA OBOU OBRAZOVKÁCH: CO ZMĚNÍŠ NA JEDNÉ, ZMĚNÍ SE NA DRUHÉ · VYPNUTO: VRÁTÍ SE VLASTNÍ PANEL TOHOTO ZAŘÍZENÍ
+GO TO THE PAGE FOR WHAT YOU'RE DOING, ON THIS DEVICE ONLY · OFF: IT STAYS ON ITS TAB WHEN YOUR PC SWITCHES|PŘEJDE NA STRÁNKU TOHO, CO DĚLÁŠ, JEN NA TOMTO ZAŘÍZENÍ · VYP: ZŮSTANE NA SVÉ KARTĚ, KDYŽ PC PŘEPNE
+AUTO SWITCH OFF: THE DEVICE STAYS ON ITS TAB WHEN YOUR PC SWITCHES BY ITSELF.|AUTO PŘEPÍNÁNÍ VYP.: ZAŘÍZENÍ ZŮSTANE NA SVÉ KARTĚ, KDYŽ PC PŘEPNE SAMO.
+SAME TAB TOO|I STEJNÁ KARTA
+CHANGE TABS ON ONE AND THE OTHER FOLLOWS · OFF: EACH SCREEN KEEPS ITS OWN TAB|PŘEPNI KARTU NA JEDNÉ A DRUHÁ SE PŘIDÁ · VYPNUTO: KAŽDÁ OBRAZOVKA MÁ SVOU KARTU
+CHANGED FROM ANOTHER DEVICE|ZMĚNĚNO Z JINÉHO ZAŘÍZENÍ
+PAGES YOU REARRANGED THERE TODAY · PUTS THEM BACK AS THEY WERE HERE|STRÁNKY TAM DNES PŘESKLÁDANÉ · VRÁTÍ JE, JAK TU BYLY
+YOUR PAGE IS BACK AS IT WAS|TVÁ STRÁNKA JE ZASE JAKO PŘEDTÍM
+IT CAN ALSO CHANGE YOUR TABS, PAGES AND LISTS HERE.|MŮŽE TU TAKÉ MĚNIT TVÉ KARTY, STRÁNKY A SEZNAMY.
+IS YOUR CHAT SHOWING IN THE GAME? IT DOESN'T WORK IN 3RD PERSON|VIDÍŠ VE HŘE CHAT? VE 3. OSOBĚ TO NEFUNGUJE
 `,FIRST={terms:"NEŽ ZAČNEŠ",screen:"OBRAZOVKA",sign:"PŘIHLÁŠENÍ",alerts:"OZNÁMENÍ",lang:"JAZYK",langAuto:"Vybráno podle jazyka Windows. Kdykoli ho změníš v Nastavení > JAZYK.",langNote:"Kdykoli ho změníš v Nastavení > JAZYK.",screenTitle:"KDE SE MÁ ZOBRAZIT?",screenSub:"Tvoje obrazovky tak, jak je má uspořádané Windows. Vyber jednu a pak, jak se na ní aplikace zobrazí.",yourScreens:"TVOJE OBRAZOVKY",identify:"ROZPOZNAT · UKÁZAT ČÍSLA",suggestNote:"Doporučení: obrazovka 32:9 s rozlišením 2560 × 720 (Xeneon Edge), pak obrazovka 32:9, která není tvoje hlavní. Bez obrazovky 32:9 plovoucí okno.",howOn:"JAK SE ZOBRAZÍ NA OBRAZOVCE {n}",fill:"VYPLNIT OBRAZOVKU",fillSub:"Celý dashboard od okraje k okraji. Nejlepší na dotykové obrazovce 32:9 vedle hry. COCKPIT LOCK na ni nepustí myš.",float:"PLOVOUCÍ OKNO",floatSub:"Okno, které můžeš přesouvat, měnit mu velikost a připnout ho nad hru. Nejlepší s jednou obrazovkou nebo s obrazovkou, kterou používáš i na jiné věci.",mainWarn:"Tohle je tvoje hlavní obrazovka. Když ji vyplníš, zakryješ hru: zvol PLOVOUCÍ OKNO nebo jinou obrazovku.",orientTitle:"HORIZONTÁLNĚ, NEBO VERTIKÁLNĚ",wide:"HORIZONTÁLNÍ",upright:"VERTIKÁLNÍ",orientNote:"Vertikální udělá okno aplikace vysoké: u kraje velké obrazovky, nebo přes celou obrazovku postavenou na výšku. Kdykoli to změníš v Nastavení > OBRAZOVKA.",signTitle:"PŘIHLAS SE PRO KOMUNITNÍ FUNKCE",signSub:"Všechno ostatní funguje i bez toho: PĚŠKY, LET, VOZIDLO, MFD a KLÁVESY.",friends:"PŘÁTELÉ",friendsSub:"Uvidíš, kdo je online a kde, a můžeš přidávat lidi. Seznam se přenese i na jiné PC.",party:"SKUPINA",partySub:"Zdraví, lodě a štíty tvojí posádky.",lfg:"HLEDÁNÍ SKUPINY",lfgSub:"Najdi si posádku nebo nabídni vlastní skupinu.",orgs:"ORGANIZACE",orgsSub:"Přidej se k nějaké nebo založ vlastní na kartě ORG.",signNote:"Ostatní vidí tvoje jméno ze Star Citizen, načtené ze hry; Twitch nebo Discord se ukáže jen jako malá značka. Přihlášení se otevře v prohlížeči, takže aplikace nikdy neuvidí tvoje heslo. Server skupin si ukládá jen tvoje uživatelské číslo a jméno z Twitche nebo Discordu, tvůj kód přítele a seznam přátel.",signWith:"PŘIHLÁSIT SE PŘES",linkNote:"Když později použiješ oba, propojí se: jeden seznam přátel, jedna organizace.",skip:"POUŽÍVAT BEZ PŘIHLÁŠENÍ",skipNote:"Přátelé pak zůstanou na tomto PC. V Nastavení > KOMUNITA A ÚČET se můžeš přihlásit později nebo komunitní funkce vypnout.",signedIn:"PŘIHLÁŠENO ✓",finishBrowser:"DOKONČI V PROHLÍŽEČI",opensBrowser:"OTEVŘE PROHLÍŽEČ",loading:"NAČÍTÁNÍ…",alertsTitle:"OZNÁMENÍ NAD HROU",alertsSub:"Pozvánky, žádosti o přátelství a SOS signály vyskočí nahoře na obrazovce hry, ať víš, že máš odpovědět tady.",overGame:"NAD HROU",on:"ZAP.",off:"VYP.",size:"VELIKOST",small:"MALÁ",medium:"STŘEDNÍ",large:"VELKÁ",test:"TEST · UKÁZAT JEDNO TEĎ VE HŘE",alertsNote:"Nedá se na ně kliknout a nikdy ti nevezmou myš ani klávesnici. Hra musí běžet v režimu Borderless. Kdykoli to změníš v Nastavení > HERNÍ OVERLAY.",looks:"JAK TO VYPADÁ",sample:"<b>KESTREL</b> tě zve do skupiny · odpověz na obrazovce Spooner",offNote:"Nad hrou se nic neukáže. Pozvánky uvidíš dál v aplikaci.",accept:"SOUHLASÍM",acceptNext:"SOUHLASÍM · DALŠÍ",showHere:"ZOBRAZIT TADY",finish:"DOKONČIT",next:"DALŠÍ",back:"ZPĚT",stepOf:"KROK {i} Z {n}",changeScreen:"· KDYKOLI ZMĚNÍŠ V NASTAVENÍ > OBRAZOVKA NEBO PŘES TRAY IKONU",suggested:"DOPORUČENO",main:"HLAVNÍ",scrTitle:"Obrazovka {n}: {w} x {h}",scrMain:", tvoje hlavní obrazovka",toastSwitch:"PŘEPÍNÁNÍ - APLIKACE SE RESTARTUJE NA VYBRANÉ OBRAZOVCE",toastWaitSign:"APLIKACE SE PŘEPNE, AŽ DOKONČÍŠ PŘIHLÁŠENÍ",toastTest:"NAHOŘE NA HLAVNÍ OBRAZOVCE SE UKAZUJE TESTOVACÍ OZNÁMENÍ",termsBody:["Spooner Systems je neoficiální fanouškovský projekt: není spojený s Cloud Imperium ani Corsair a ani jedna z těchto firem ho neschvaluje ani nepodporuje, takže se na něj prosím neptej podpory CIG. Star Citizen, jeho lodě (včetně modelů), názvy a veškerý další herní obsah patří Cloud Imperium.","Je zdarma, nikdy nebude na prodej, je poskytován tak, jak je, a je to beta: používáš ho na vlastní riziko a dodržování podmínek Star Citizen je na tobě. Nastavení hry a klávesy mění, jen když stiskneš příslušná tlačítka, a klávesy mačká, jen když klepneš na tlačítko a Star Citizen je v popředí. Herní patch může některé části vyřadit z provozu. Data odesílá jen kvůli skupinám, přátelům, hledání skupiny, organizacím, hlášením, která se rozhodneš poslat, a kontrole aktualizací. Když zapneš NA JINÉM ZAŘÍZENÍ, zařízení, která přidáš ve své vlastní síti, mohou panel také zobrazit a mačkat jeho tlačítka, jakmile to povolíš.","Úplné podmínky a přesný seznam toho, co opouští tvoje PC, najdeš v souboru LICENSE ve složce aplikace. Je v angličtině a platí anglické znění podmínek. Tato poznámka zůstává v Nastavení > POMOC A AKTUALIZACE > O APLIKACI."]};

@@ -449,6 +449,9 @@ SIGN OUT EVERYWHERE|HER YERDE ÇIKIŞ YAP
 TAP AGAIN TO SIGN OUT EVERYWHERE|HER YERDE ÇIKIŞ İÇİN TEKRAR DOKUN
 SIGNED OUT ON EVERY PC AND DEVICE|TÜM PC VE CİHAZLARDA ÇIKIŞ YAPILDI
 A TAB ON THE LEFT OF FLIGHT|FLIGHT'IN SOLUNDA BİR SEKME
+A TAB ON THE LEFT OF THESE PAGES|BU SAYFALARIN SOLUNDA BİR SEKME
+SLIDES OUT ON THE PAGES YOU CHOOSE, NEVER OVER THE GAME|SEÇTİĞİN SAYFALARDA AÇILIR, ASLA OYUNUN ÜZERİNDE DEĞİL
+THE LANDING CAMERA IS ON THE LEFT SIDE|İNİŞ KAMERASI SOL TARAFTA
 TAP IT AND THE LANDING CAMERA SLIDES OUT|DOKUN, İNİŞ KAMERASI DIŞARI KAYAR
 COMES OUT WITH THE LANDING GEAR|İNİŞ TAKIMIYLA BİRLİKTE ÇIKAR
 OFF: ONLY WHEN YOU TAP ITS TAB|KAPALI: YALNIZCA SEKMESİNE DOKUNUNCA
@@ -1651,6 +1654,13 @@ ON YOUR MARKERS|İŞARETLERİNDE
 ADD TO MY MARKERS|İŞARETLERİME EKLE
 EXACT SPOT NOT SHARED YET|TAM KONUM HENÜZ PAYLAŞILMADI
 LOCATION NOT SHARED YET|KONUM HENÜZ PAYLAŞILMADI
+BEACON PARTY|SİNYAL PARTİSİ
+CALLED THE BEACON|SİNYALİ GÖNDERDİ
+COMING TO YOU|SANA GELİYOR
+ON YOUR WAY|YOLDASIN
+ON THEIR WAY|YOLDA
+THEIR LOCATION|KONUMU
+NEEDS A RIDE|ULAŞIM GEREKİYOR
 WITH YOU NOW|ŞU AN YANINDA
 WITH THEM NOW|ŞU AN ORADA
 JUMPING|ATLAMADA
@@ -2671,8 +2681,29 @@ Counts itself. Friends and org mates don't count.|Kendiliğinden sayılır. Arka
 ~SHARE MY COMPLETED CONTRACTS WITH {}|TAMAMLADIĞIM KONTRATLARI PAYLAŞ: {}
 Only the total is sent, from when you turned it on. Whoever signs off promotions can see it. Turn it off any time.|Yalnızca toplam gönderilir, açtığın andan itibaren. Terfileri onaylayanlar görebilir. İstediğin zaman kapat.
 Off: contracts don't count for you until you turn it on. Only the total is sent, and whoever signs off promotions can see it.|Kapalı: açana kadar kontratlar senin için sayılmaz. Yalnızca toplam gönderilir ve terfileri onaylayanlar görebilir.
+POSTED TO YOUR ORG'S DISCORD. NOBODY IN THE APP COULD TAKE IT|ORG DISCORD'UNDA PAYLAŞILDI. UYGULAMADA ALABİLECEK KİMSE YOKTU
 SOMEONE SHARED A LOCATION|BİRİ KONUM PAYLAŞTI
 YOUR DISCORD STAYS YOURS|DISCORD'UN SENİN KALIR
 THIS LINK CAN ONLY POST TO THAT ONE CHANNEL. IT CAN'T READ MESSAGES, SEE MEMBERS OR CHANGE YOUR SERVER. IT'S STORED SCRAMBLED, NEVER SHOWN TO ANYONE, AND USED ONLY FOR WHAT YOU TICK. DELETE THE WEBHOOK IN DISCORD AND IT STOPS STRAIGHT AWAY.|BU BAĞLANTI YALNIZCA O KANALA GÖNDERİ YAPABİLİR. MESAJLARI OKUYAMAZ, ÜYELERİ GÖREMEZ VE SUNUCUNU DEĞİŞTİREMEZ. ŞİFRELENMİŞ OLARAK SAKLANIR, KİMSEYE GÖSTERİLMEZ VE YALNIZCA İŞARETLEDİKLERİN İÇİN KULLANILIR. DISCORD'DA WEBHOOK'U SİL, HEMEN DURUR.
 THE DISCORD FEED IS NOT SWITCHED ON YET|DISCORD AKIŞI HENÜZ AÇIK DEĞİL
+EVERY WEEK|HER HAFTA
+EVERY MONTH|HER AY
+REPEATS EVERY WEEK|HER HAFTA TEKRARLANIR
+REPEATS EVERY MONTH|HER AY TEKRARLANIR
+SAME DATE EACH MONTH|HER AY AYNI TARİHTE
+SAVE JUST THIS ONE|YALNIZCA BUNU KAYDET
+SAVE THIS AND ALL LATER|BUNU VE SONRAKİLERİ KAYDET
+CANCEL JUST THIS ONE|YALNIZCA BUNU İPTAL ET
+CANCEL THIS AND ALL LATER|BUNU VE SONRAKİLERİ İPTAL ET
+SAME AS YOUR PC|PC'NLE AYNI
+ONE DASH ON BOTH SCREENS: WHAT YOU CHANGE ON ONE CHANGES ON THE OTHER · OFF: THIS DEVICE'S OWN DASH COMES BACK|İKİ EKRANDA TEK PANEL: BİRİNDE DEĞİŞTİRDİĞİN DİĞERİNDE DE DEĞİŞİR · KAPALI: BU CİHAZIN KENDİ PANELİ GERİ GELİR
+GO TO THE PAGE FOR WHAT YOU'RE DOING, ON THIS DEVICE ONLY · OFF: IT STAYS ON ITS TAB WHEN YOUR PC SWITCHES|YAPTIĞIN İŞİN SAYFASINA GİDER, SADECE BU CİHAZDA · KAPALI: PC DEĞİŞTİRİNCE KENDİ SEKMESİNDE KALIR
+AUTO SWITCH OFF: THE DEVICE STAYS ON ITS TAB WHEN YOUR PC SWITCHES BY ITSELF.|OTO GEÇİŞ KAPALI: PC KENDİLİĞİNDEN GEÇİNCE CİHAZ KENDİ SEKMESİNDE KALIR.
+SAME TAB TOO|AYNI SEKME DE
+CHANGE TABS ON ONE AND THE OTHER FOLLOWS · OFF: EACH SCREEN KEEPS ITS OWN TAB|BİRİNDE SEKME DEĞİŞTİR, DİĞERİ TAKİP ETSİN · KAPALI: HER EKRANIN KENDİ SEKMESİ OLUR
+CHANGED FROM ANOTHER DEVICE|BAŞKA BİR CİHAZDAN DEĞİŞTİRİLDİ
+PAGES YOU REARRANGED THERE TODAY · PUTS THEM BACK AS THEY WERE HERE|BUGÜN ORADA YENİDEN DÜZENLEDİĞİN SAYFALAR · BURADAKİ ESKİ HALİNE GETİRİR
+YOUR PAGE IS BACK AS IT WAS|SAYFAN ESKİ HALİNDE
+IT CAN ALSO CHANGE YOUR TABS, PAGES AND LISTS HERE.|BURADAKİ SEKMELERİNİ, SAYFALARINI VE LİSTELERİNİ DE DEĞİŞTİREBİLİR.
+IS YOUR CHAT SHOWING IN THE GAME? IT DOESN'T WORK IN 3RD PERSON|OYUNDA SOHBET GÖRÜNÜYOR MU? 3. ŞAHIS GÖRÜNÜMÜNDE ÇALIŞMAZ
 `,FIRST={terms:"BAŞLAMADAN ÖNCE",screen:"EKRAN",sign:"GİRİŞ YAP",alerts:"BİLDİRİMLER",lang:"DİL",langAuto:"Windows dilinden seçildi. İstediğin zaman Ayarlar > DİL bölümünden değiştirebilirsin.",langNote:"İstediğin zaman Ayarlar > DİL bölümünden değiştirebilirsin.",screenTitle:"NEREDE GÖRÜNSÜN?",screenSub:"Ekranların, Windows'taki yerleşimiyle. Birini seç, sonra orada nasıl görüneceğini belirle.",yourScreens:"EKRANLARIN",identify:"TANI · HER NUMARAYI GÖSTER",suggestNote:"Öneri: 2560 × 720 çözünürlüklü 32:9 bir ekran (Xeneon Edge), yoksa ana ekranın olmayan 32:9 bir ekran. 32:9 ekran yoksa kayan pencere.",howOn:"EKRAN {n} ÜZERİNDE NASIL GÖRÜNSÜN",fill:"EKRANI KAPLA",fillSub:"Kenardan kenara tüm pano. En iyisi, oyunun yanındaki 32:9 bir dokunmatik ekran. COCKPIT LOCK fareni ondan uzak tutar.",float:"KAYAN PENCERE",floatSub:"Taşıyıp boyutlandırabildiğin, oyunun üstüne sabitleyebildiğin bir pencere. Tek ekranın varsa ya da ekranı başka işler için de kullanıyorsan en iyisi.",mainWarn:"Bu senin ana ekranın. Kaplarsan oyunu örter: KAYAN PENCERE'yi ya da başka bir ekranı seç.",orientTitle:"YATAY YA DA DİKEY",wide:"YATAY",upright:"DİKEY",orientNote:"Dikey, uygulamanın penceresini uzun yapar: büyük bir ekranın kenarında ya da dik duran bir ekranı kaplayacak şekilde. İstediğin zaman Ayarlar > EKRAN bölümünden değiştirebilirsin.",signTitle:"SOSYAL ÖZELLİKLER İÇİN GİRİŞ YAP",signSub:"Geri kalan her şey giriş yapmadan da çalışır: YAYA, UÇUŞ, KARA, MFD ve TUŞLAR.",friends:"ARKADAŞLAR",friendsSub:"Kimin çevrimiçi ve nerede olduğunu gör, yeni kişiler ekle. Listen başka bir bilgisayara da seninle gelir.",party:"PARTİ",partySub:"Mürettebatının sağlığı, gemileri ve kalkanları.",lfg:"GRUP ARAMA",lfgSub:"Bir mürettebat bul ya da kendi grubunu ilan et.",orgs:"ORGLAR",orgsSub:"ORG sekmesinde birine katıl ya da yenisini kur.",signNote:"Diğerleri, oyundan okunan Star Citizen adını görür; Twitch ya da Discord yalnızca küçük bir işaret olarak görünür. Giriş tarayıcında açılır, yani uygulama parolanı asla görmez. Parti sunucusu yalnızca Twitch ya da Discord kullanıcı numaranı ve adını, arkadaş kodunu ve arkadaş listeni saklar.",signWith:"ŞUNUNLA GİRİŞ YAP",linkNote:"Sonradan ikisini de kullanırsan birbirine bağlanırlar: tek arkadaş listesi, tek org.",skip:"GİRİŞ YAPMADAN KULLAN",skipNote:"O zaman arkadaşların bu bilgisayarda kalır. Ayarlar > SOSYAL VE HESAP bölümünden sonra giriş yapabilir ya da sosyal özellikleri kapatabilirsin.",signedIn:"GİRİŞ YAPILDI ✓",finishBrowser:"TARAYICINDA TAMAMLA",opensBrowser:"TARAYICINI AÇAR",loading:"YÜKLENİYOR…",alertsTitle:"OYUNUN ÜSTÜNDE BİLDİRİMLER",alertsSub:"Davetler, arkadaşlık istekleri ve imdat çağrıları oyun ekranının üst kısmında belirir; böylece buradan yanıtlaman gerektiğini bilirsin.",overGame:"OYUNUN ÜSTÜNDE",on:"AÇIK",off:"KAPALI",size:"BOYUT",small:"KÜÇÜK",medium:"ORTA",large:"BÜYÜK",test:"TEST · ŞİMDİ OYUNDA BİR TANE GÖSTER",alertsNote:"Onlara tıklayamazsın; fareni ya da klavyeni de asla ele geçirmezler. Oyunun Borderless modunda olması gerekir. İstediğin zaman Ayarlar > OYUN KATMANI bölümünden değiştirebilirsin.",looks:"NASIL GÖRÜNÜR",sample:"<b>KESTREL</b> seni bir partiye davet etti · Spooner ekranından yanıtla",offNote:"Oyunun üstünde hiçbir şey çıkmaz. Davetler yine uygulamada görünür.",accept:"KABUL EDİYORUM",acceptNext:"KABUL EDİYORUM · İLERİ",showHere:"BURADA GÖSTER",finish:"BİTİR",next:"İLERİ",back:"GERİ",stepOf:"ADIM {i} / {n}",changeScreen:"· İSTEDİĞİN ZAMAN AYARLAR > EKRAN BÖLÜMÜNDEN YA DA TEPSİ SİMGESİNDEN DEĞİŞTİR",suggested:"ÖNERİLEN",main:"ANA",scrTitle:"Ekran {n}: {w} x {h}",scrMain:", ana ekranın",toastSwitch:"GEÇİLİYOR - UYGULAMA SEÇTİĞİN EKRANDA YENİDEN BAŞLIYOR",toastWaitSign:"GİRİŞİ TAMAMLADIĞINDA UYGULAMA GEÇİŞ YAPACAK",toastTest:"ANA EKRANININ ÜSTÜNDE BİR TEST BİLDİRİMİ GÖRÜNÜYOR",termsBody:["Spooner Systems resmî değildir, hayran yapımıdır: Cloud Imperium ya da Corsair ile bağlantılı değildir, onlar tarafından onaylanmaz veya desteklenmez; bu yüzden lütfen CIG desteğine bunu sorma. Star Citizen, gemileri (modelleri dahil), adları ve diğer tüm oyun içeriği Cloud Imperium'a aittir.","Ücretsizdir, asla satılmaz, olduğu gibi sunulur ve betadır: kendi sorumluluğunda kullanırsın ve Star Citizen'ın kendi koşullarına uymak sana aittir. Oyun ayarlarını ve tuş atamalarını yalnızca ilgili düğmelere bastığında değiştirir; tuşlara da yalnızca Star Citizen öndeyken bir düğmeye dokunduğunda basar. Bir oyun yaması bazı bölümlerini çalışmaz hâle getirebilir. Yalnızca partiler, arkadaşlar, grup arama, orglar, göndermeyi seçtiğin raporlar ve güncelleme denetimleri için veri gönderir. BAŞKA CİHAZDA KULLAN'ı açarsan, kendi ağında eklediğin cihazlar da paneli gösterebilir ve sen izin verince düğmelerine basabilir.","Koşulların tamamı ve bilgisayarından tam olarak nelerin çıktığı, uygulama klasöründeki LICENSE dosyasında yazar. Dosya İngilizcedir ve İngilizce koşullar geçerlidir. Bu not Ayarlar > YARDIM VE GÜNCELLEMELER > HAKKINDA bölümünde kalır."]};

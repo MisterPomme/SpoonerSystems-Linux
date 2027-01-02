@@ -449,6 +449,9 @@ SIGN OUT EVERYWHERE|ВЫЙТИ ВЕЗДЕ
 TAP AGAIN TO SIGN OUT EVERYWHERE|НАЖМИТЕ ЕЩЁ РАЗ, ЧТОБЫ ВЫЙТИ ВЕЗДЕ
 SIGNED OUT ON EVERY PC AND DEVICE|ВЫ ВЫШЛИ НА ВСЕХ ПК И УСТРОЙСТВАХ
 A TAB ON THE LEFT OF FLIGHT|ВКЛАДКА СЛЕВА НА FLIGHT
+A TAB ON THE LEFT OF THESE PAGES|ВКЛАДКА СЛЕВА НА ЭТИХ СТРАНИЦАХ
+SLIDES OUT ON THE PAGES YOU CHOOSE, NEVER OVER THE GAME|ВЫЕЗЖАЕТ НА ВЫБРАННЫХ СТРАНИЦАХ, НИКОГДА ПОВЕРХ ИГРЫ
+THE LANDING CAMERA IS ON THE LEFT SIDE|ПОСАДОЧНАЯ КАМЕРА СЛЕВА
 TAP IT AND THE LANDING CAMERA SLIDES OUT|НАЖМИТЕ, И ПОСАДОЧНАЯ КАМЕРА ВЫДВИНЕТСЯ
 COMES OUT WITH THE LANDING GEAR|ВЫДВИГАЕТСЯ ВМЕСТЕ С ШАССИ
 OFF: ONLY WHEN YOU TAP ITS TAB|ВЫКЛ: ТОЛЬКО ПО НАЖАТИЮ НА ВКЛАДКУ
@@ -1651,6 +1654,13 @@ ON YOUR MARKERS|В ТВОИХ МЕТКАХ
 ADD TO MY MARKERS|ДОБАВИТЬ В МЕТКИ
 EXACT SPOT NOT SHARED YET|ТОЧНОЕ МЕСТО ЕЩЁ НЕ ОТПРАВЛЕНО
 LOCATION NOT SHARED YET|МЕСТО ЕЩЁ НЕ ОТПРАВЛЕНО
+BEACON PARTY|ГРУППА СИГНАЛА
+CALLED THE BEACON|ОТПРАВИТЕЛЬ СИГНАЛА
+COMING TO YOU|ЛЕТИТ К ТЕБЕ
+ON YOUR WAY|ТЫ В ПУТИ
+ON THEIR WAY|В ПУТИ
+THEIR LOCATION|ИХ МЕСТОПОЛОЖЕНИЕ
+NEEDS A RIDE|НУЖЕН ТРАНСПОРТ
 WITH YOU NOW|УЖЕ РЯДОМ С ТОБОЙ
 WITH THEM NOW|УЖЕ НА МЕСТЕ
 JUMPING|В ПРЫЖКЕ
@@ -2671,8 +2681,29 @@ Counts itself. Friends and org mates don't count.|Считается само. �
 ~SHARE MY COMPLETED CONTRACTS WITH {}|ДЕЛИТЬСЯ ВЫПОЛНЕННЫМИ КОНТРАКТАМИ С ОРГОЙ {}
 Only the total is sent, from when you turned it on. Whoever signs off promotions can see it. Turn it off any time.|Отправляется только итоговое число, с момента включения. Его видят те, кто одобряет повышения. Выключить можно в любой момент.
 Off: contracts don't count for you until you turn it on. Only the total is sent, and whoever signs off promotions can see it.|Выключено: контракты не засчитываются тебе, пока не включишь. Отправляется только итоговое число, его видят те, кто одобряет повышения.
+POSTED TO YOUR ORG'S DISCORD. NOBODY IN THE APP COULD TAKE IT|ОПУБЛИКОВАНО В DISCORD ВАШЕЙ ОРГИ. В ПРИЛОЖЕНИИ НИКТО НЕ МОГ ЕГО ПРИНЯТЬ
 SOMEONE SHARED A LOCATION|КТО-ТО ПОДЕЛИЛСЯ МЕСТОМ
 YOUR DISCORD STAYS YOURS|ТВОЙ DISCORD ОСТАЁТСЯ ТВОИМ
 THIS LINK CAN ONLY POST TO THAT ONE CHANNEL. IT CAN'T READ MESSAGES, SEE MEMBERS OR CHANGE YOUR SERVER. IT'S STORED SCRAMBLED, NEVER SHOWN TO ANYONE, AND USED ONLY FOR WHAT YOU TICK. DELETE THE WEBHOOK IN DISCORD AND IT STOPS STRAIGHT AWAY.|ЭТА ССЫЛКА МОЖЕТ ТОЛЬКО ПИСАТЬ В ЭТОТ ОДИН КАНАЛ. ОНА НЕ МОЖЕТ ЧИТАТЬ СООБЩЕНИЯ, ВИДЕТЬ УЧАСТНИКОВ ИЛИ МЕНЯТЬ ТВОЙ СЕРВЕР. ОНА ХРАНИТСЯ В ЗАШИФРОВАННОМ ВИДЕ, НИКОМУ НЕ ПОКАЗЫВАЕТСЯ И ИСПОЛЬЗУЕТСЯ ТОЛЬКО ДЛЯ ТОГО, ЧТО ТЫ ОТМЕТИШЬ. УДАЛИ ВЕБХУК В DISCORD, И ВСЁ СРАЗУ ПРЕКРАТИТСЯ.
 THE DISCORD FEED IS NOT SWITCHED ON YET|ЛЕНТА DISCORD ПОКА НЕ ВКЛЮЧЕНА
+EVERY WEEK|КАЖДУЮ НЕДЕЛЮ
+EVERY MONTH|КАЖДЫЙ МЕСЯЦ
+REPEATS EVERY WEEK|ПОВТОР КАЖДУЮ НЕДЕЛЮ
+REPEATS EVERY MONTH|ПОВТОР КАЖДЫЙ МЕСЯЦ
+SAME DATE EACH MONTH|ТО ЖЕ ЧИСЛО КАЖДЫЙ МЕСЯЦ
+SAVE JUST THIS ONE|СОХРАНИТЬ ТОЛЬКО ЭТУ
+SAVE THIS AND ALL LATER|СОХРАНИТЬ ЭТУ И ВСЕ СЛЕДУЮЩИЕ
+CANCEL JUST THIS ONE|ОТМЕНИТЬ ТОЛЬКО ЭТУ
+CANCEL THIS AND ALL LATER|ОТМЕНИТЬ ЭТУ И ВСЕ СЛЕДУЮЩИЕ
+SAME AS YOUR PC|КАК НА ВАШЕМ ПК
+ONE DASH ON BOTH SCREENS: WHAT YOU CHANGE ON ONE CHANGES ON THE OTHER · OFF: THIS DEVICE'S OWN DASH COMES BACK|ОДНА ПАНЕЛЬ НА ДВУХ ЭКРАНАХ: ЧТО МЕНЯЕШЬ НА ОДНОМ, МЕНЯЕТСЯ НА ДРУГОМ · ВЫКЛ.: ВЕРНЁТСЯ СОБСТВЕННАЯ ПАНЕЛЬ ЭТОГО УСТРОЙСТВА
+GO TO THE PAGE FOR WHAT YOU'RE DOING, ON THIS DEVICE ONLY · OFF: IT STAYS ON ITS TAB WHEN YOUR PC SWITCHES|ПЕРЕХОД НА СТРАНИЦУ ТОГО, ЧЕМ ТЫ ЗАНЯТ, ТОЛЬКО НА ЭТОМ УСТРОЙСТВЕ · ВЫКЛ: ОСТАЁТСЯ НА СВОЕЙ ВКЛАДКЕ, КОГДА ПК ПЕРЕКЛЮЧАЕТСЯ
+AUTO SWITCH OFF: THE DEVICE STAYS ON ITS TAB WHEN YOUR PC SWITCHES BY ITSELF.|АВТОСМЕНА ВЫКЛ: УСТРОЙСТВО ОСТАЁТСЯ НА СВОЕЙ ВКЛАДКЕ, КОГДА ПК ПЕРЕКЛЮЧАЕТСЯ САМ.
+SAME TAB TOO|И ТА ЖЕ ВКЛАДКА
+CHANGE TABS ON ONE AND THE OTHER FOLLOWS · OFF: EACH SCREEN KEEPS ITS OWN TAB|СМЕНИ ВКЛАДКУ НА ОДНОМ, И ДРУГОЙ ПОСЛЕДУЕТ · ВЫКЛ.: У КАЖДОГО ЭКРАНА СВОЯ ВКЛАДКА
+CHANGED FROM ANOTHER DEVICE|ИЗМЕНЕНО С ДРУГОГО УСТРОЙСТВА
+PAGES YOU REARRANGED THERE TODAY · PUTS THEM BACK AS THEY WERE HERE|СТРАНИЦЫ, ПЕРЕСТАВЛЕННЫЕ ТАМ СЕГОДНЯ · ВЕРНЁТ ИХ К ПРЕЖНЕМУ ВИДУ
+YOUR PAGE IS BACK AS IT WAS|СТРАНИЦА СНОВА КАК БЫЛА
+IT CAN ALSO CHANGE YOUR TABS, PAGES AND LISTS HERE.|ОНО ТАКЖЕ МОЖЕТ МЕНЯТЬ ЗДЕСЬ ТВОИ ВКЛАДКИ, СТРАНИЦЫ И СПИСКИ.
+IS YOUR CHAT SHOWING IN THE GAME? IT DOESN'T WORK IN 3RD PERSON|ЧАТ ВИДЕН В ИГРЕ? ОТ 3-ГО ЛИЦА ЭТО НЕ РАБОТАЕТ
 `,FIRST={terms:"ПЕРЕД НАЧАЛОМ",screen:"ЭКРАН",sign:"ВХОД",alerts:"УВЕДОМЛЕНИЯ",lang:"ЯЗЫК",langAuto:"Выбран по языку Windows. Сменить можно в любой момент: Настройки > ЯЗЫК.",langNote:"Сменить можно в любой момент: Настройки > ЯЗЫК.",screenTitle:"ГДЕ ПОКАЗЫВАТЬ?",screenSub:"Твои экраны, как они расположены в Windows. Выбери один, а затем - как показывать на нём.",yourScreens:"ТВОИ ЭКРАНЫ",identify:"ОПРЕДЕЛИТЬ · ПОКАЗАТЬ НОМЕРА",suggestNote:"Рекомендуем: экран 32:9 с 2560 × 720 (Xeneon Edge), затем экран 32:9, который не основной. Если экрана 32:9 нет - плавающее окно.",howOn:"КАК ПОКАЗЫВАТЬ НА ЭКРАНЕ {n}",fill:"НА ВЕСЬ ЭКРАН",fillSub:"Весь дашборд, от края до края. Лучше всего на сенсорном экране 32:9 рядом с игрой. БЛОКИРОВКА КОКПИТА не пускает на него мышь.",float:"ПЛАВАЮЩЕЕ ОКНО",floatSub:"Окно, которое можно двигать, менять в размере и закрепить поверх игры. Лучше всего, если экран один или нужен и для другого.",mainWarn:"Это твой основной экран. На весь экран приложение закроет игру: выбери ПЛАВАЮЩЕЕ ОКНО или другой экран.",orientTitle:"ГОРИЗОНТАЛЬНО ИЛИ ВЕРТИКАЛЬНО",wide:"ГОРИЗОНТАЛЬНО",upright:"ВЕРТИКАЛЬНО",orientNote:"Вертикально - окно приложения высокое: сбоку на большом экране или на весь экран, повёрнутый набок. Сменить можно в любой момент: Настройки > ЭКРАН.",signTitle:"ВОЙДИ ДЛЯ ОБЩЕНИЯ",signSub:"Всё остальное работает и без входа: ПЕШКОМ, ПОЛЁТ, НАЗЕМКА, MFD и КЛАВИШИ.",friends:"ДРУЗЬЯ",friendsSub:"Смотри, кто в сети и где, и добавляй людей. Список переедет с тобой на другой ПК.",party:"ГРУППА",partySub:"Здоровье, корабли и щиты твоего экипажа.",lfg:"ПОИСК ГРУППЫ",lfgSub:"Найди экипаж или размести свою группу.",orgs:"ОРГИ",orgsSub:"Вступи или создай свою во вкладке ORG.",signNote:"Другие видят твоё имя в Star Citizen, взятое из игры; Twitch или Discord - лишь маленький значок. Вход открывается в браузере, так что приложение никогда не видит твой пароль. Сервер групп хранит только твой номер и имя пользователя Twitch или Discord, твой код друга и список друзей.",signWith:"ВОЙТИ ЧЕРЕЗ",linkNote:"Если позже войдёшь через оба, они свяжутся: один список друзей, одна орга.",skip:"БЕЗ ВХОДА",skipNote:"Тогда друзья останутся на этом ПК. В Настройки > ОБЩЕНИЕ И АККАУНТ можно войти позже или отключить общение.",signedIn:"ВХОД ВЫПОЛНЕН ✓",finishBrowser:"ЗАВЕРШИ В БРАУЗЕРЕ",opensBrowser:"ОТКРОЕТСЯ БРАУЗЕР",loading:"ЗАГРУЗКА…",alertsTitle:"УВЕДОМЛЕНИЯ ПОВЕРХ ИГРЫ",alertsSub:"Приглашения, запросы в друзья и сигналы SOS появляются вверху экрана игры, чтобы ты знал, что пора ответить здесь.",overGame:"ПОВЕРХ ИГРЫ",on:"ВКЛ",off:"ВЫКЛ",size:"РАЗМЕР",small:"МАЛЫЙ",medium:"СРЕДНИЙ",large:"БОЛЬШОЙ",test:"ТЕСТ · ПОКАЗАТЬ СЕЙЧАС В ИГРЕ",alertsNote:"На них нельзя нажать, и они никогда не перехватывают мышь или клавиатуру. Игра должна быть в режиме Borderless. Сменить можно в любой момент: Настройки > ИГРОВОЙ ОВЕРЛЕЙ.",looks:"КАК ЭТО ВЫГЛЯДИТ",sample:"<b>KESTREL</b> приглашает тебя в группу · ответь на экране Spooner",offNote:"Поверх игры ничего. Приглашения всё равно видны в приложении.",accept:"ПРИНИМАЮ",acceptNext:"ПРИНИМАЮ · ДАЛЕЕ",showHere:"ПОКАЗАТЬ ЗДЕСЬ",finish:"ГОТОВО",next:"ДАЛЕЕ",back:"НАЗАД",stepOf:"ШАГ {i} ИЗ {n}",changeScreen:"· СМЕНИТЬ МОЖНО В ЛЮБОЙ МОМЕНТ: НАСТРОЙКИ > ЭКРАН ИЛИ ЗНАЧОК В ТРЕЕ",suggested:"РЕКОМЕНДУЕМ",main:"ОСНОВНОЙ",scrTitle:"Экран {n}: {w} x {h}",scrMain:", твой основной экран",toastSwitch:"ПЕРЕКЛЮЧЕНИЕ - ПРИЛОЖЕНИЕ ПЕРЕЗАПУСТИТСЯ НА ВЫБРАННОМ ЭКРАНЕ",toastWaitSign:"ПРИЛОЖЕНИЕ ПЕРЕКЛЮЧИТСЯ, КОГДА ТЫ ЗАВЕРШИШЬ ВХОД",toastTest:"ТЕСТОВОЕ УВЕДОМЛЕНИЕ СЕЙЧАС ВВЕРХУ ТВОЕГО ОСНОВНОГО ЭКРАНА",termsBody:["Spooner Systems - неофициальный фанатский проект: он не связан с Cloud Imperium или Corsair, не одобрен и не поддерживается ими, поэтому, пожалуйста, не обращайся по нему в поддержку CIG. Star Citizen, его корабли (включая модели), названия и весь остальной игровой контент принадлежат Cloud Imperium.","Приложение бесплатное, никогда не продаётся, предоставляется «как есть» и находится в бете: ты используешь его на свой риск, а соблюдать условия самого Star Citizen - твоя ответственность. Оно меняет настройки игры и назначения клавиш, только когда ты нажимаешь соответствующие кнопки, и нажимает клавиши, только когда ты жмёшь кнопку, а Star Citizen на переднем плане. Патч игры может нарушить работу отдельных частей. Оно отправляет данные только для групп, друзей, поиска группы, орг, отчётов, которые ты решишь отправить, и проверки обновлений. Если ты включишь НА ДРУГОМ УСТРОЙСТВЕ, устройства, добавленные тобой в твоей собственной сети, тоже смогут показывать панель и нажимать её кнопки, когда ты это разрешишь.","Полные условия и точный список того, что покидает твой ПК, - в файле LICENSE в папке приложения. Он на английском, и действуют условия на английском языке. Эта заметка остаётся в Настройки > ПОМОЩЬ И ОБНОВЛЕНИЯ > О ПРОГРАММЕ."]};

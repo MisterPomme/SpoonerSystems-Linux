@@ -449,6 +449,9 @@ SIGN OUT EVERYWHERE|OVERAL AFMELDEN
 TAP AGAIN TO SIGN OUT EVERYWHERE|TIK NOGMAALS OM OVERAL AF TE MELDEN
 SIGNED OUT ON EVERY PC AND DEVICE|AFGEMELD OP ELKE PC EN ELK APPARAAT
 A TAB ON THE LEFT OF FLIGHT|EEN TAB LINKS OP FLIGHT
+A TAB ON THE LEFT OF THESE PAGES|EEN TAB LINKS OP DEZE PAGINA'S
+SLIDES OUT ON THE PAGES YOU CHOOSE, NEVER OVER THE GAME|SCHUIFT UIT OP DE PAGINA'S DIE JE KIEST, NOOIT OVER HET SPEL
+THE LANDING CAMERA IS ON THE LEFT SIDE|DE LANDINGSCAMERA STAAT AAN DE LINKERKANT
 TAP IT AND THE LANDING CAMERA SLIDES OUT|TIK EROP EN DE LANDINGSCAMERA SCHUIFT UIT
 COMES OUT WITH THE LANDING GEAR|KOMT UIT MET HET LANDINGSGESTEL
 OFF: ONLY WHEN YOU TAP ITS TAB|UIT: ALLEEN ALS JE OP DE TAB TIKT
@@ -1651,6 +1654,13 @@ ON YOUR MARKERS|BIJ JE MARKERINGEN
 ADD TO MY MARKERS|AAN MIJN MARKERINGEN TOEVOEGEN
 EXACT SPOT NOT SHARED YET|EXACTE PLEK NOG NIET GEDEELD
 LOCATION NOT SHARED YET|LOCATIE NOG NIET GEDEELD
+BEACON PARTY|SIGNAALPARTY
+CALLED THE BEACON|STUURDE HET SIGNAAL
+COMING TO YOU|ONDERWEG NAAR JOU
+ON YOUR WAY|JE BENT ONDERWEG
+ON THEIR WAY|ONDERWEG
+THEIR LOCATION|HUN LOCATIE
+NEEDS A RIDE|HEEFT EEN LIFT NODIG
 WITH YOU NOW|NU BIJ JOU
 WITH THEM NOW|NU TER PLAATSE
 JUMPING|IN SPRONG
@@ -2671,8 +2681,29 @@ Counts itself. Friends and org mates don't count.|Telt automatisch. Vrienden en 
 ~SHARE MY COMPLETED CONTRACTS WITH {}|DEEL MIJN VOLTOOIDE CONTRACTEN MET {}
 Only the total is sent, from when you turned it on. Whoever signs off promotions can see it. Turn it off any time.|Alleen het totaal wordt verstuurd, vanaf het moment dat je het aanzet. Wie promoties aftekent, kan het zien. Zet het uit wanneer je wilt.
 Off: contracts don't count for you until you turn it on. Only the total is sent, and whoever signs off promotions can see it.|Uit: contracten tellen voor jou pas mee als je het aanzet. Alleen het totaal wordt verstuurd, en wie promoties aftekent, kan het zien.
+POSTED TO YOUR ORG'S DISCORD. NOBODY IN THE APP COULD TAKE IT|GEPLAATST OP DE DISCORD VAN JE ORG. NIEMAND IN DE APP KON HEM AANNEMEN
 SOMEONE SHARED A LOCATION|IEMAND DEELDE EEN LOCATIE
 YOUR DISCORD STAYS YOURS|JOUW DISCORD BLIJFT VAN JOU
 THIS LINK CAN ONLY POST TO THAT ONE CHANNEL. IT CAN'T READ MESSAGES, SEE MEMBERS OR CHANGE YOUR SERVER. IT'S STORED SCRAMBLED, NEVER SHOWN TO ANYONE, AND USED ONLY FOR WHAT YOU TICK. DELETE THE WEBHOOK IN DISCORD AND IT STOPS STRAIGHT AWAY.|DEZE LINK KAN ALLEEN IN DAT ENE KANAAL POSTEN. HIJ KAN GEEN BERICHTEN LEZEN, GEEN LEDEN ZIEN EN JE SERVER NIET WIJZIGEN. HIJ WORDT VERSLEUTELD OPGESLAGEN, NOOIT AAN IEMAND GETOOND EN ALLEEN GEBRUIKT VOOR WAT JIJ AANVINKT. VERWIJDER DE WEBHOOK IN DISCORD EN HET STOPT METEEN.
 THE DISCORD FEED IS NOT SWITCHED ON YET|DE DISCORD-FEED STAAT NOG NIET AAN
+EVERY WEEK|ELKE WEEK
+EVERY MONTH|ELKE MAAND
+REPEATS EVERY WEEK|HERHAALT ELKE WEEK
+REPEATS EVERY MONTH|HERHAALT ELKE MAAND
+SAME DATE EACH MONTH|ELKE MAAND DEZELFDE DATUM
+SAVE JUST THIS ONE|ALLEEN DEZE OPSLAAN
+SAVE THIS AND ALL LATER|DEZE EN ALLE LATERE OPSLAAN
+CANCEL JUST THIS ONE|ALLEEN DEZE ANNULEREN
+CANCEL THIS AND ALL LATER|DEZE EN ALLE LATERE ANNULEREN
+SAME AS YOUR PC|HETZELFDE ALS JE PC
+ONE DASH ON BOTH SCREENS: WHAT YOU CHANGE ON ONE CHANGES ON THE OTHER · OFF: THIS DEVICE'S OWN DASH COMES BACK|ÉÉN DASH OP BEIDE SCHERMEN: WAT JE OP HET ENE WIJZIGT, WIJZIGT OP HET ANDERE · UIT: DE EIGEN DASH VAN DIT APPARAAT KOMT TERUG
+GO TO THE PAGE FOR WHAT YOU'RE DOING, ON THIS DEVICE ONLY · OFF: IT STAYS ON ITS TAB WHEN YOUR PC SWITCHES|NAAR DE PAGINA VAN WAT JE DOET, ALLEEN OP DIT APPARAAT · UIT: HET BLIJFT OP ZIJN TAB ALS JE PC WISSELT
+AUTO SWITCH OFF: THE DEVICE STAYS ON ITS TAB WHEN YOUR PC SWITCHES BY ITSELF.|AUTO-WISSEL UIT: HET APPARAAT BLIJFT OP ZIJN TAB ALS JE PC VANZELF WISSELT.
+SAME TAB TOO|OOK HETZELFDE TABBLAD
+CHANGE TABS ON ONE AND THE OTHER FOLLOWS · OFF: EACH SCREEN KEEPS ITS OWN TAB|WISSEL VAN TABBLAD OP HET ENE EN HET ANDERE VOLGT · UIT: ELK SCHERM HOUDT ZIJN EIGEN TABBLAD
+CHANGED FROM ANOTHER DEVICE|GEWIJZIGD VANAF EEN ANDER APPARAAT
+PAGES YOU REARRANGED THERE TODAY · PUTS THEM BACK AS THEY WERE HERE|PAGINA'S DIE JE DAAR VANDAAG HEBT VERSCHIKT · ZET ZE TERUG ZOALS ZE HIER WAREN
+YOUR PAGE IS BACK AS IT WAS|JE PAGINA IS WEER ZOALS HIJ WAS
+IT CAN ALSO CHANGE YOUR TABS, PAGES AND LISTS HERE.|HET KAN HIER OOK JE TABBLADEN, PAGINA'S EN LIJSTEN WIJZIGEN.
+IS YOUR CHAT SHOWING IN THE GAME? IT DOESN'T WORK IN 3RD PERSON|IS JE CHAT ZICHTBAAR IN DE GAME? IN 3E PERSOON WERKT HET NIET
 `,FIRST={terms:"VOOR JE BEGINT",screen:"SCHERM",sign:"INLOGGEN",alerts:"MELDINGEN",lang:"TAAL",langAuto:"Gekozen op basis van je Windows-taal. Je kunt het altijd wijzigen in Instellingen > TAAL.",langNote:"Je kunt het altijd wijzigen in Instellingen > TAAL.",screenTitle:"WAAR MOET HET KOMEN?",screenSub:"Je schermen, zoals Windows ze heeft ingedeeld. Kies er een, en dan hoe het daar verschijnt.",yourScreens:"JE SCHERMEN",identify:"HERKENNEN · TOON ELK NUMMER",suggestNote:"Voorgesteld: een 32:9-scherm van 2560 × 720 (een Xeneon Edge), dan een 32:9-scherm dat niet je hoofdscherm is. Zonder 32:9-scherm een zwevend venster.",howOn:"ZO VERSCHIJNT HET OP SCHERM {n}",fill:"SCHERM VULLEN",fillSub:"Het hele dashboard, van rand tot rand. Het best op een 32:9-touchscreen naast de game. COCKPITSLOT houdt je muis ervan af.",float:"ZWEVEND VENSTER",floatSub:"Een venster dat je kunt verplaatsen, van grootte veranderen en boven de game vastzetten. Het best met één scherm, of een scherm dat je ook voor andere dingen gebruikt.",mainWarn:"Dit is je hoofdscherm. Als je het vult, is de game niet meer te zien: kies ZWEVEND VENSTER of een ander scherm.",orientTitle:"HORIZONTAAL OF VERTICAAL",wide:"HORIZONTAAL",upright:"VERTICAAL",orientNote:"Verticaal maakt het venster van de app hoog: langs de zijkant van een groot scherm, of vullend op een scherm dat op zijn kant staat. Je kunt het altijd wijzigen in Instellingen > SCHERM.",signTitle:"LOG IN VOOR HET SOCIALE DEEL",signSub:"Al het andere werkt ook zonder: TE VOET, VLUCHT, GROND, MFD en KEYBINDS.",friends:"VRIENDEN",friendsSub:"Zie wie er online is en waar, en voeg mensen toe. Je lijst gaat mee naar een andere pc.",party:"PARTY",partySub:"De gezondheid, schepen en schilden van je crew.",lfg:"GROEP ZOEKEN",lfgSub:"Vind een crew, of plaats je eigen groep.",orgs:"ORGS",orgsSub:"Word lid of start er een in de tab ORG.",signNote:"Anderen zien je Star Citizen-naam, uitgelezen uit de game; Twitch of Discord is alleen te zien als klein teken. Inloggen gaat via je browser, dus de app ziet je wachtwoord nooit. De partyserver bewaart alleen je Twitch- of Discord-gebruikersnummer en -naam, je vriendcode en je vriendenlijst.",signWith:"INLOGGEN MET",linkNote:"Gebruik je later allebei, dan worden ze gekoppeld: één vriendenlijst, één org.",skip:"GEBRUIKEN ZONDER INLOGGEN",skipNote:"Je vrienden blijven dan op deze pc. Via Instellingen > SOCIAL EN ACCOUNT kun je later inloggen of het sociale deel uitzetten.",signedIn:"INGELOGD ✓",finishBrowser:"ROND AF IN JE BROWSER",opensBrowser:"OPENT JE BROWSER",loading:"LADEN…",alertsTitle:"MELDINGEN BOVENOP DE GAME",alertsSub:"Uitnodigingen, vriendschapsverzoeken en noodsignalen verschijnen boven in het gamescherm, zodat je weet dat je hier moet reageren.",overGame:"BOVENOP DE GAME",on:"AAN",off:"UIT",size:"GROOTTE",small:"KLEIN",medium:"MIDDEL",large:"GROOT",test:"TEST · TOON ER NU EEN IN DE GAME",alertsNote:"Je kunt er niet op klikken, en ze nemen nooit je muis of toetsenbord over. De game moet ervoor in Borderless draaien. Je kunt het altijd wijzigen in Instellingen > GAME-OVERLAY.",looks:"ZO ZIET HET ERUIT",sample:"<b>KESTREL</b> heeft je uitgenodigd voor een party · reageer op je Spooner-scherm",offNote:"Niets bovenop de game. Uitnodigingen verschijnen nog wel in de app.",accept:"IK GA AKKOORD",acceptNext:"IK GA AKKOORD · VOLGENDE",showHere:"HIER TONEN",finish:"KLAAR",next:"VOLGENDE",back:"TERUG",stepOf:"STAP {i} VAN {n}",changeScreen:"· ALTIJD TE WIJZIGEN IN INSTELLINGEN > SCHERM, OF VIA HET TRAYICOON",suggested:"VOORGESTELD",main:"HOOFD",scrTitle:"Scherm {n}: {w} x {h}",scrMain:", je hoofdscherm",toastSwitch:"WISSELEN - DE APP START OPNIEUW OP HET GEKOZEN SCHERM",toastWaitSign:"DE APP WISSELT ZODRA JE KLAAR BENT MET INLOGGEN",toastTest:"ER STAAT EEN TESTMELDING BOVENAAN JE HOOFDSCHERM",termsBody:["Spooner Systems is onofficieel en door fans gemaakt: het is niet verbonden aan Cloud Imperium of Corsair en wordt niet door hen aanbevolen of ondersteund, dus vraag er de support van CIG niet naar. Star Citizen, de schepen (ook de modellen), namen en alle andere content uit de game zijn van Cloud Imperium.","Het is gratis, nooit te koop, zonder garantie en in bèta: je gebruikt het op eigen risico, en je bent zelf verantwoordelijk voor het naleven van de voorwaarden van Star Citizen. Het wijzigt je game-instellingen en keybinds alleen als je op die knoppen drukt, en drukt keybinds alleen in als je op een knop tikt terwijl Star Citizen het voorste venster is. Door een patch van de game kunnen onderdelen stoppen met werken. Het verstuurt alleen iets voor party's, vrienden, groep zoeken, orgs, rapporten die je zelf verstuurt en het controleren op updates. Als je OP EEN ANDER APPARAAT aanzet, kunnen apparaten die je op je eigen netwerk toevoegt het dash ook tonen, en de knoppen indrukken zodra je dat toestaat.","De volledige voorwaarden, en precies wat je pc verlaat, staan in het bestand LICENSE in de appmap. Dat is in het Engels, en de Engelse voorwaarden gelden. Deze tekst blijft staan in Instellingen > HULP EN UPDATES > INFO."]};

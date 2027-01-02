@@ -449,6 +449,9 @@ SIGN OUT EVERYWHERE|WYLOGUJ WSZĘDZIE
 TAP AGAIN TO SIGN OUT EVERYWHERE|DOTKNIJ PONOWNIE, ABY WYLOGOWAĆ WSZĘDZIE
 SIGNED OUT ON EVERY PC AND DEVICE|WYLOGOWANO NA KAŻDYM PC I URZĄDZENIU
 A TAB ON THE LEFT OF FLIGHT|ZAKŁADKA PO LEWEJ NA FLIGHT
+A TAB ON THE LEFT OF THESE PAGES|KARTA PO LEWEJ NA TYCH STRONACH
+SLIDES OUT ON THE PAGES YOU CHOOSE, NEVER OVER THE GAME|WYSUWA SIĘ NA WYBRANYCH STRONACH, NIGDY NA GRZE
+THE LANDING CAMERA IS ON THE LEFT SIDE|KAMERA LĄDOWANIA JEST PO LEWEJ STRONIE
 TAP IT AND THE LANDING CAMERA SLIDES OUT|DOTKNIJ, A KAMERA LĄDOWANIA SIĘ WYSUNIE
 COMES OUT WITH THE LANDING GEAR|WYSUWA SIĘ Z PODWOZIEM
 OFF: ONLY WHEN YOU TAP ITS TAB|WYŁ.: TYLKO PO DOTKNIĘCIU ZAKŁADKI
@@ -1651,6 +1654,13 @@ ON YOUR MARKERS|W TWOICH ZNACZNIKACH
 ADD TO MY MARKERS|DODAJ DO ZNACZNIKÓW
 EXACT SPOT NOT SHARED YET|DOKŁADNE MIEJSCE JESZCZE NIEPODANE
 LOCATION NOT SHARED YET|POZYCJA JESZCZE NIEPODANA
+BEACON PARTY|DRUŻYNA SYGNAŁU
+CALLED THE BEACON|WYSŁANO SYGNAŁ
+COMING TO YOU|LECI DO CIEBIE
+ON YOUR WAY|JESTEŚ W DRODZE
+ON THEIR WAY|W DRODZE
+THEIR LOCATION|ICH POZYCJA
+NEEDS A RIDE|POTRZEBUJE TRANSPORTU
 WITH YOU NOW|JUŻ PRZY TOBIE
 WITH THEM NOW|JUŻ NA MIEJSCU
 JUMPING|W SKOKU
@@ -2671,8 +2681,29 @@ Counts itself. Friends and org mates don't count.|Liczy się samo. Znajomi i cz�
 ~SHARE MY COMPLETED CONTRACTS WITH {}|UDOSTĘPNIJ MOJE UKOŃCZONE KONTRAKTY: {}
 Only the total is sent, from when you turned it on. Whoever signs off promotions can see it. Turn it off any time.|Wysyłana jest tylko suma, od chwili włączenia. Widzą ją osoby zatwierdzające awanse. Możesz to wyłączyć w każdej chwili.
 Off: contracts don't count for you until you turn it on. Only the total is sent, and whoever signs off promotions can see it.|Wyłączone: kontrakty nie liczą się, dopóki tego nie włączysz. Wysyłana jest tylko suma, a widzą ją osoby zatwierdzające awanse.
+POSTED TO YOUR ORG'S DISCORD. NOBODY IN THE APP COULD TAKE IT|OPUBLIKOWANO NA DISCORDZIE TWOJEJ ORG. NIKT W APLIKACJI NIE MÓGŁ GO PRZYJĄĆ
 SOMEONE SHARED A LOCATION|KTOŚ UDOSTĘPNIŁ LOKALIZACJĘ
 YOUR DISCORD STAYS YOURS|TWÓJ DISCORD POZOSTAJE TWÓJ
 THIS LINK CAN ONLY POST TO THAT ONE CHANNEL. IT CAN'T READ MESSAGES, SEE MEMBERS OR CHANGE YOUR SERVER. IT'S STORED SCRAMBLED, NEVER SHOWN TO ANYONE, AND USED ONLY FOR WHAT YOU TICK. DELETE THE WEBHOOK IN DISCORD AND IT STOPS STRAIGHT AWAY.|TEN LINK MOŻE TYLKO PISAĆ NA TYM JEDNYM KANALE. NIE MOŻE CZYTAĆ WIADOMOŚCI, WIDZIEĆ CZŁONKÓW ANI ZMIENIAĆ TWOJEGO SERWERA. JEST PRZECHOWYWANY W FORMIE ZASZYFROWANEJ, NIGDY NIKOMU NIEPOKAZYWANY I UŻYWANY TYLKO DO TEGO, CO ZAZNACZYSZ. USUŃ WEBHOOK W DISCORDZIE, A WSZYSTKO OD RAZU SIĘ ZATRZYMA.
 THE DISCORD FEED IS NOT SWITCHED ON YET|KANAŁ DISCORD NIE JEST JESZCZE WŁĄCZONY
+EVERY WEEK|CO TYDZIEŃ
+EVERY MONTH|CO MIESIĄC
+REPEATS EVERY WEEK|POWTARZA SIĘ CO TYDZIEŃ
+REPEATS EVERY MONTH|POWTARZA SIĘ CO MIESIĄC
+SAME DATE EACH MONTH|TEN SAM DZIEŃ CO MIESIĄC
+SAVE JUST THIS ONE|ZAPISZ TYLKO TĘ
+SAVE THIS AND ALL LATER|ZAPISZ TĘ I WSZYSTKIE PÓŹNIEJSZE
+CANCEL JUST THIS ONE|ODWOŁAJ TYLKO TĘ
+CANCEL THIS AND ALL LATER|ODWOŁAJ TĘ I WSZYSTKIE PÓŹNIEJSZE
+SAME AS YOUR PC|TAK SAMO JAK NA PC
+ONE DASH ON BOTH SCREENS: WHAT YOU CHANGE ON ONE CHANGES ON THE OTHER · OFF: THIS DEVICE'S OWN DASH COMES BACK|JEDEN PULPIT NA OBU EKRANACH: CO ZMIENISZ NA JEDNYM, ZMIENI SIĘ NA DRUGIM · WYŁ.: WRACA WŁASNY PULPIT TEGO URZĄDZENIA
+GO TO THE PAGE FOR WHAT YOU'RE DOING, ON THIS DEVICE ONLY · OFF: IT STAYS ON ITS TAB WHEN YOUR PC SWITCHES|PRZECHODZI NA STRONĘ TEGO, CO ROBISZ, TYLKO NA TYM URZĄDZENIU · WYŁ.: ZOSTAJE NA SWOJEJ KARCIE, GDY PC PRZEŁĄCZA
+AUTO SWITCH OFF: THE DEVICE STAYS ON ITS TAB WHEN YOUR PC SWITCHES BY ITSELF.|AUTOZMIANA WYŁ.: URZĄDZENIE ZOSTAJE NA SWOJEJ KARCIE, GDY PC PRZEŁĄCZA SAM.
+SAME TAB TOO|TAKŻE TA SAMA KARTA
+CHANGE TABS ON ONE AND THE OTHER FOLLOWS · OFF: EACH SCREEN KEEPS ITS OWN TAB|ZMIEŃ KARTĘ NA JEDNYM, A DRUGI PÓJDZIE ZA NIM · WYŁ.: KAŻDY EKRAN MA SWOJĄ KARTĘ
+CHANGED FROM ANOTHER DEVICE|ZMIENIONE Z INNEGO URZĄDZENIA
+PAGES YOU REARRANGED THERE TODAY · PUTS THEM BACK AS THEY WERE HERE|STRONY PRZESTAWIONE TAM DZISIAJ · PRZYWRACA JE TAK, JAK BYŁY TUTAJ
+YOUR PAGE IS BACK AS IT WAS|TWOJA STRONA JEST ZNÓW TAKA JAK BYŁA
+IT CAN ALSO CHANGE YOUR TABS, PAGES AND LISTS HERE.|MOŻE TEŻ ZMIENIAĆ TU TWOJE KARTY, STRONY I LISTY.
+IS YOUR CHAT SHOWING IN THE GAME? IT DOESN'T WORK IN 3RD PERSON|CZY CZAT JEST WIDOCZNY W GRZE? W TRZECIEJ OSOBIE TO NIE DZIAŁA
 `,FIRST={terms:"ZANIM ZACZNIESZ",screen:"EKRAN",sign:"ZALOGUJ SIĘ",alerts:"POWIADOMIENIA",lang:"JĘZYK",langAuto:"Wybrany według języka Windows. Możesz go zmienić w każdej chwili w Ustawienia > JĘZYK.",langNote:"Możesz go zmienić w każdej chwili w Ustawienia > JĘZYK.",screenTitle:"GDZIE MA SIĘ WYŚWIETLAĆ?",screenSub:"Twoje ekrany w układzie z Windows. Wybierz jeden, a potem sposób wyświetlania.",yourScreens:"TWOJE EKRANY",identify:"ROZPOZNAJ · POKAŻ NUMERY EKRANÓW",suggestNote:"Sugestia: ekran 32:9 o rozdzielczości 2560 × 720 (Xeneon Edge), potem ekran 32:9, który nie jest główny. Bez ekranu 32:9: pływające okno.",howOn:"JAK WYŚWIETLAĆ NA EKRANIE {n}",fill:"WYPEŁNIJ EKRAN",fillSub:"Cały dashboard, od krawędzi do krawędzi. Najlepsze na ekranie dotykowym 32:9 obok gry. BLOKADA KOKPITU nie wpuszcza na niego myszy.",float:"PŁYWAJĄCE OKNO",floatSub:"Okno, które możesz przesuwać, skalować i przypiąć nad grą. Najlepsze przy jednym ekranie lub ekranie używanym też do innych rzeczy.",mainWarn:"To twój główny ekran. Wypełnienie go zasłoni grę: wybierz PŁYWAJĄCE OKNO albo inny ekran.",orientTitle:"POZIOMO CZY PIONOWO",wide:"POZIOMO",upright:"PIONOWO",orientNote:"W pionie okno aplikacji jest wysokie: z boku dużego ekranu albo na całym ekranie ustawionym pionowo. Możesz to zmienić w każdej chwili w Ustawienia > EKRAN.",signTitle:"ZALOGUJ SIĘ DO FUNKCJI SOCIAL",signSub:"Cała reszta działa bez tego: PIESZO, LOT, POJAZDY, MFD i KLAWISZE.",friends:"ZNAJOMI",friendsSub:"Zobacz, kto jest online i gdzie, i dodawaj ludzi. Twoja lista przejdzie z tobą na inny PC.",party:"DRUŻYNA",partySub:"Zdrowie, statki i tarcze twojej załogi.",lfg:"SZUKANIE GRUPY",lfgSub:"Znajdź załogę albo ogłoś własną grupę.",orgs:"ORGANIZACJE",orgsSub:"Dołącz do organizacji albo załóż własną na karcie ORG.",signNote:"Inni widzą twoją nazwę ze Star Citizen, odczytaną z gry; Twitch lub Discord to tylko mały znaczek. Logowanie otwiera się w przeglądarce, więc aplikacja nigdy nie widzi twojego hasła. Serwer drużyn przechowuje tylko twój numer i nazwę użytkownika Twitch lub Discord, twój kod znajomego i listę znajomych.",signWith:"ZALOGUJ SIĘ PRZEZ",linkNote:"Użyj później obu, a zostaną połączone: jedna lista znajomych, jedna organizacja.",skip:"UŻYWAJ BEZ LOGOWANIA",skipNote:"Znajomi zostaną wtedy tylko na tym PC. W Ustawienia > SOCIAL I KONTO zalogujesz się później albo wyłączysz funkcje social.",signedIn:"ZALOGOWANO ✓",finishBrowser:"DOKOŃCZ W PRZEGLĄDARCE",opensBrowser:"OTWIERA PRZEGLĄDARKĘ",loading:"ŁADOWANIE…",alertsTitle:"POWIADOMIENIA NA EKRANIE GRY",alertsSub:"Zaproszenia, prośby o dodanie do znajomych i sygnały SOS pojawiają się u góry ekranu gry, więc wiesz, że trzeba odpowiedzieć tutaj.",overGame:"NA EKRANIE GRY",on:"WŁ.",off:"WYŁ.",size:"ROZMIAR",small:"MAŁY",medium:"ŚREDNI",large:"DUŻY",test:"TEST · POKAŻ JEDNO TERAZ W GRZE",alertsNote:"Nie da się ich kliknąć i nigdy nie przejmują myszy ani klawiatury. Gra musi działać w trybie Borderless. Możesz to zmienić w każdej chwili w Ustawienia > NAKŁADKA W GRZE.",looks:"JAK TO WYGLĄDA",sample:"<b>KESTREL</b> zaprasza cię do drużyny · odpowiedz na ekranie Spooner",offNote:"Nic na ekranie gry. Zaproszenia nadal pojawiają się w aplikacji.",accept:"AKCEPTUJĘ",acceptNext:"AKCEPTUJĘ · DALEJ",showHere:"POKAŻ TUTAJ",finish:"ZAKOŃCZ",next:"DALEJ",back:"WSTECZ",stepOf:"KROK {i} Z {n}",changeScreen:"· ZMIENISZ TO W KAŻDEJ CHWILI W USTAWIENIA > EKRAN LUB IKONĄ W ZASOBNIKU",suggested:"SUGEROWANY",main:"GŁÓWNY",scrTitle:"Ekran {n}: {w} x {h}",scrMain:", twój główny ekran",toastSwitch:"PRZEŁĄCZANIE - APLIKACJA URUCHOMI SIĘ PONOWNIE NA WYBRANYM EKRANIE",toastWaitSign:"APLIKACJA PRZEŁĄCZY SIĘ, GDY SKOŃCZYSZ LOGOWANIE",toastTest:"U GÓRY GŁÓWNEGO EKRANU WIDAĆ POWIADOMIENIE TESTOWE",termsBody:["Spooner Systems to nieoficjalna aplikacja stworzona przez fanów: nie jest powiązana z Cloud Imperium ani Corsair, a firmy te jej nie polecają ani nie wspierają, więc nie pytaj o nią supportu CIG. Star Citizen, jego statki (łącznie z modelami), nazwy i cała pozostała zawartość gry należą do Cloud Imperium.","Jest darmowa, nigdy nie będzie na sprzedaż, jest w wersji beta i udostępniana bez gwarancji: używasz jej na własne ryzyko, a przestrzeganie warunków Star Citizen zależy od ciebie. Zmienia ustawienia gry i przypisanie klawiszy tylko wtedy, gdy naciśniesz odpowiednie przyciski, a klawisze wciska tylko wtedy, gdy dotkniesz przycisku, a Star Citizen jest na wierzchu. Patch do gry może sprawić, że część funkcji przestanie działać. Wysyła dane tylko na potrzeby drużyn, znajomych, szukania grupy, organizacji, raportów, które zdecydujesz się wysłać, i sprawdzania aktualizacji. Jeśli włączysz NA INNYM URZĄDZENIU, urządzenia dodane przez ciebie w twojej własnej sieci też mogą pokazywać panel i naciskać jego przyciski, gdy na to zezwolisz.","Pełne warunki i dokładna lista tego, co opuszcza twój PC, są w pliku LICENSE w folderze aplikacji. Jest on po angielsku i obowiązują warunki w języku angielskim. Ta informacja pozostaje w Ustawienia > POMOC I AKTUALIZACJE > O APLIKACJI."]};
